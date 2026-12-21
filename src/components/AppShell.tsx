@@ -1,0 +1,191 @@
+import { Glass } from 'glisse';
+import {
+  Bell,
+  LayoutDashboard,
+  LogOut,
+  Receipt,
+  ShoppingBag,
+  SlidersHorizontal,
+  Users,
+  WifiOff,
+  type LucideIcon,
+} from 'lucide-react';
+import type { ReactNode } from 'react';
+import type { SyncStatus } from '../lib/sync';
+import { SyncStatusBadge } from './SyncStatusBadge';
+
+export type AppTab = 'dashboard' | 'sales' | 'debtors' | 'expenses' | 'reminders';
+
+interface NavItem {
+  id: AppTab;
+  label: string;
+  icon: LucideIcon;
+}
+
+const NAV_ITEMS: ReadonlyArray<NavItem> = [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'sales', label: 'Sales', icon: ShoppingBag },
+  { id: 'debtors', label: 'Debtors', icon: Users },
+  { id: 'expenses', label: 'Expenses', icon: Receipt },
+  { id: 'reminders', label: 'Reminders', icon: Bell },
+];
+
+export interface AppShellProps {
+  farmName: string;
+  ownerSubtitle: string;
+  activeTab: AppTab;
+  onTabChange: (tab: AppTab) => void;
+  syncStatus: SyncStatus;
+  pendingCount: number;
+  lastSyncedAt: string | null;
+  syncError: string | null;
+  onSync: () => void;
+  onOpenProfile: () => void;
+  onSignOut: () => void;
+  isOfflineSession: boolean;
+  children: ReactNode;
+}
+
+export function AppShell({
+  farmName,
+  ownerSubtitle,
+  activeTab,
+  onTabChange,
+  syncStatus,
+  pendingCount,
+  lastSyncedAt,
+  syncError,
+  onSync,
+  onOpenProfile,
+  onSignOut,
+  isOfflineSession,
+  children,
+}: AppShellProps) {
+  return (
+    <div data-theme="dark" className="relative min-h-svh text-slate-50">
+      <img
+        data-glisse-backdrop=""
+        src="/bg-farm.jpeg"
+        alt=""
+        aria-hidden="true"
+        className="fixed inset-0 -z-20 h-full w-full object-cover object-center"
+      />
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 -z-10 bg-gradient-to-b from-slate-950/45 via-emerald-950/35 to-slate-950/75"
+      />
+
+      <header className="sticky top-0 z-20 px-3 pt-3 sm:px-4">
+        <Glass
+          variant="regular"
+          className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-3xl px-4 py-3"
+        >
+          <button
+            type="button"
+            onClick={onOpenProfile}
+            aria-label={`Open profile and category settings for ${farmName}`}
+            className="group flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-2xl px-2 py-1 text-left transition-colors hover:bg-white/[0.1]"
+          >
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <h1 className="truncate text-lg font-extrabold tracking-tight text-white sm:text-xl">
+                  {farmName}
+                </h1>
+                <SlidersHorizontal
+                  className="h-4 w-4 shrink-0 text-emerald-300/85 transition-colors group-hover:text-emerald-200"
+                  aria-hidden="true"
+                />
+              </div>
+              <p className="truncate text-xs font-semibold text-slate-200/85 sm:text-sm">
+                {ownerSubtitle}
+              </p>
+            </div>
+          </button>
+
+          <div className="flex items-center gap-2">
+            <SyncStatusBadge
+              status={syncStatus}
+              pendingCount={pendingCount}
+              lastSyncedAt={lastSyncedAt}
+              onSync={onSync}
+              error={syncError}
+            />
+            <button
+              type="button"
+              onClick={onSignOut}
+              aria-label="Sign out"
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.1] px-3.5 py-1.5 text-sm font-bold text-white transition-colors hover:bg-white/[0.2]"
+            >
+              <LogOut className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="hidden sm:inline">Sign Out</span>
+            </button>
+          </div>
+        </Glass>
+      </header>
+
+      <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-3 pt-5 pb-28 sm:px-4">
+        {isOfflineSession && (
+          <div
+            role="status"
+            className="flex items-start gap-2.5 rounded-2xl border border-amber-300/50 bg-amber-950/70 px-4 py-3 text-sm font-semibold text-amber-100"
+          >
+            <WifiOff className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" aria-hidden="true" />
+            <span>
+              Offline session active — changes are saved locally and sync automatically once
+              signal returns.
+            </span>
+          </div>
+        )}
+
+        {syncError && syncStatus === 'error' && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-red-400/55 bg-red-950/75 px-4 py-3 text-sm font-semibold text-red-100"
+          >
+            <span className="min-w-0 flex-1 break-words">{syncError}</span>
+            <button
+              type="button"
+              onClick={onSync}
+              className="min-h-11 cursor-pointer rounded-xl border border-red-200/40 bg-red-500/80 px-4 py-1.5 text-xs font-extrabold text-white transition-colors hover:bg-red-500"
+            >
+              Retry Sync
+            </button>
+          </div>
+        )}
+
+        {children}
+      </main>
+
+      <nav
+        aria-label="Primary navigation"
+        className="fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4"
+      >
+        <Glass variant="regular" className="mx-auto max-w-3xl rounded-3xl px-2 py-2">
+          <ul className="grid grid-cols-5 gap-1">
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    onClick={() => onTabChange(item.id)}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`flex min-h-12 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border px-1 py-1.5 text-[11px] font-bold transition-colors sm:text-xs ${
+                      isActive
+                        ? 'border-emerald-300/45 bg-emerald-400/25 text-white shadow-xs'
+                        : 'border-transparent bg-transparent text-slate-200/90 hover:bg-white/[0.08] hover:text-white'
+                    }`}
+                  >
+                    <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{item.label}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </Glass>
+      </nav>
+    </div>
+  );
+}

@@ -1,0 +1,57 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    color-scheme: dark;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+
+    /* Glisse Liquid-Glass emerald farm palette */
+    --lg-fill: #10b981;
+    --lg-on: #10b981;
+    --lg-destructive: #ef4444;
+    --lg-foreground: #f8fafc;
+    --lg-press-stretch: none;
+  }
+
+  html,
+  body,
+  #root {
+    min-height: 100svh;
+    margin: 0;
+  }
+
+  /* High-contrast base over dark-emerald photo scrim */
+  body {
+    background-color: #020617;
+    color: #f8fafc;
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    touch-action: manipulation;
+  }
+
+  :focus-visible {
+    outline: 3px solid #34d399;
+    outline-offset: 2px;
+  }
+
+  /* Hide visual scrollbar clutter while preserving smooth scrolling */
+  * {
+    scrollbar-width: none;
+  }
+
+  *::-webkit-scrollbar {
+    display: none;
+  }
+}
