@@ -12,6 +12,7 @@ import { ProfileModal } from './components/ProfileModal';
 import RemindersView from './components/RemindersView';
 import SalesView from './components/SalesView';
 import { AuthProvider, useAuth, type AuthUser } from './context/AuthContext';
+import { useBackstack } from './hooks/useBackstack';
 import { db } from './lib/db';
 import { DEFAULT_CURRENCY, formatCurrencyAmount } from './lib/farmActions';
 import { FarmIcon } from './lib/icons';
@@ -281,8 +282,15 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
     profile?.full_name?.trim() || user.full_name?.trim() || user.email || 'Farm Owner';
   const ownerSubtitle = `${ownerDisplay} · ${currency}`;
 
+  const { navigateTab, showExitToast } = useBackstack({
+    activeTab,
+    setActiveTab,
+    categoryOpen: Boolean(selectedCategory) && activeTab === 'dashboard',
+    closeCategory: () => setSelectedCategoryId(null),
+  });
+
   const handleTabChange = (tab: AppTab) => {
-    setActiveTab(tab);
+    navigateTab(tab);
     if (tab === 'dashboard') {
       setSelectedCategoryId(null);
     }
@@ -589,6 +597,19 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
         onClose={() => setExportModalOpen(false)}
         userId={user.id}
       />
+
+      {showExitToast ? (
+        <div className="pointer-events-none fixed inset-x-0 bottom-24 z-[60] flex justify-center px-4">
+          <Glass
+            variant="regular"
+            role="status"
+            aria-live="polite"
+            className="rounded-full px-5 py-3 text-sm font-bold text-white"
+          >
+            Press back again to exit
+          </Glass>
+        </div>
+      ) : null}
     </AppShell>
   );
 }

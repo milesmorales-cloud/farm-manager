@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Glass } from 'glisse';
+import { useBackOverlay } from '../hooks/useBackstack';
 import {
   AlertCircle,
   Bell,
@@ -214,6 +215,7 @@ export default function RemindersView({ userId }: RemindersViewProps) {
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<{ url: string; title: string } | null>(null);
+  useBackOverlay(lightbox !== null, () => setLightbox(null));
 
   // Create form state
   const [activityId, setActivityId] = useState('');

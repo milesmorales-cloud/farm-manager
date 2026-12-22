@@ -1,4 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
+import { Capacitor } from '@capacitor/core';
+import { Network } from '@capacitor/network';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   db,
@@ -385,6 +387,35 @@ export function useSync(
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+    };
+  }, [userId, triggerSync]);
+
+  // Native: connectivity changes (airplane mode / no signal -> mobile data)
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) {
+      return;
+    }
+    let disposed = false;
+    let handle: { remove: () => Promise<void> } | null = null;
+
+    void Network.addListener('networkStatusChange', (status) => {
+      setIsOnline(status.connected);
+      if (status.connected && userId) {
+        void triggerSync();
+      }
+    }).then((h) => {
+      if (disposed) {
+        void h.remove();
+      } else {
+        handle = h;
+      }
+    });
+
+    return () => {
+      disposed = true;
+      if (handle) {
+        void handle.remove();
+      }
     };
   }, [userId, triggerSync]);
 

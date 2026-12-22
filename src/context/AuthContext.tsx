@@ -9,6 +9,9 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { App as CapApp } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
+import { Capacitor } from '@capacitor/core';
 import { seedDefaultData } from '../lib/db';
 import { supabase } from '../lib/supabase';
 
@@ -27,6 +30,22 @@ export interface AuthContextValue {
 }
 
 const CACHED_USER_STORAGE_KEY = 'farm_manager_cached_user_v1';
+
+const NATIVE_REDIRECT_URL = 'com.farmmanager.app://auth-callback';
+
+async function handleNativeAuthCallback(url: string): Promise<void> {
+  const parsed = new URL(url);
+  const hashParams = new URLSearchParams(parsed.hash.replace(/^#/, ''));
+  const code = parsed.searchParams.get('code');
+  const accessToken = hashParams.get('access_token');
+  const refreshToken = hashParams.get('refresh_token');
+
+  if (code) {
+    await supabase.auth.exchangeCodeForSession(code);
+  } else if (accessToken && refreshToken) {
+    await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+  }
+}
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
@@ -254,6 +273,40 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       throw new Error(
         'No internet connection. Connect once to sign in with Google — after that, Farm Manager works offline.',
       );
+    }
+
+    if (Capacitor.isNativePlatform()) {
+      const { data, error: oauthError } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: NATIVE_REDIRECT_URL,
+          skipBrowserRedirect: true,
+        },
+      });
+      if (oauthError) {
+        throw oauthError;
+      }
+      if (!data.url) {
+        throw new Error('Google sign-in URL was not returned.');
+      }
+
+      const listener = await CapApp.addListener('appUrlOpen', ({ url }) => {
+        if (!url.startsWith(NATIVE_REDIRECT_URL)) {
+          return;
+        }
+        void listener.remove();
+        void handleNativeAuthCallback(url).finally(() => {
+          void Browser.close().catch(() => undefined);
+        });
+      });
+
+      try {
+        await Browser.open({ url: data.url });
+      } catch (openError) {
+        void listener.remove();
+        throw openError;
+      }
+      return;
     }
 
     const { error } = await supabase.auth.signInWithOAuth({

@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Glass } from 'glisse';
 import { Calendar, Check, Download, FileText, Loader2, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { useBackOverlay } from '../hooks/useBackstack';
 import { db } from '../lib/db';
 import { DEFAULT_CURRENCY, formatCurrencyAmount } from '../lib/farmActions';
 import {
@@ -223,6 +224,10 @@ function ExportModalContent({ onClose, userId }: ExportModalProps) {
   ]);
 
   const currency = profile?.currency || DEFAULT_CURRENCY;
+
+  useBackOverlay(true, () => {
+    if (!isExporting) onClose();
+  });
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;

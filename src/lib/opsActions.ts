@@ -10,6 +10,7 @@ import {
 } from './db';
 import { supabase } from './supabase';
 import { syncAll } from './sync';
+import { cancelReminderNotification, scheduleReminderNotification } from './notifications';
 
 const REMINDER_PHOTO_BUCKET = 'reminder-photos';
 const MAX_PHOTO_DIMENSION = 1024;
@@ -731,6 +732,7 @@ export async function createReminder(
     void uploadReminderPhotoNow(id, storagePath, compressedBlob);
   }
 
+  void scheduleReminderNotification(createdReminder);
   triggerBackgroundSync(userId);
   return createdReminder;
 }
@@ -788,6 +790,10 @@ export async function completeReminder(
     }
   });
 
+  void cancelReminderNotification(id);
+  if (nextReminder) {
+    void scheduleReminderNotification(nextReminder);
+  }
   triggerBackgroundSync(userId);
   return { completed, nextReminder };
 }
@@ -812,6 +818,7 @@ export async function softDeleteReminder(id: string): Promise<Reminder | null> {
     await enqueueSync('reminders', deletedReminder.id, { ...deletedReminder });
   });
 
+  void cancelReminderNotification(id);
   if (deletedReminder) {
     triggerBackgroundSync((deletedReminder as Reminder).user_id);
   }

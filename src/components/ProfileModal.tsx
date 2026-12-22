@@ -2,6 +2,8 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Glass } from 'glisse';
 import { Check, Plus, Trash2, User, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useBackOverlay } from '../hooks/useBackstack';
+import { applyOtaUpdate, useOtaState } from '../lib/otaUpdater';
 import { db, type Profile } from '../lib/db';
 import {
   createCategory,
@@ -40,6 +42,8 @@ function ProfileModalContent({
   profile,
   initialSection = 'profile',
 }: ProfileModalProps) {
+  useBackOverlay(true, onClose);
+  const ota = useOtaState();
   const [farmName, setFarmName] = useState(profile?.farm_name || fallbackFarmName);
   const [fullName, setFullName] = useState(profile?.full_name ?? fallbackFullName ?? '');
   const [currency, setCurrency] = useState(profile?.currency || DEFAULT_CURRENCY);
@@ -240,6 +244,29 @@ function ProfileModalContent({
         </div>
 
         <div className="mt-5 flex-1 space-y-6 overflow-y-auto pb-1">
+          {ota.status === 'downloading' || ota.status === 'ready' || ota.status === 'updating' ? (
+            <div
+              role="status"
+              className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-300/30 bg-emerald-500/15 px-4 py-3"
+            >
+              <p className="text-sm font-bold text-emerald-100">
+                {ota.status === 'downloading'
+                  ? `Downloading update ${ota.version ?? ''}…`
+                  : ota.status === 'updating'
+                    ? 'Updating…'
+                    : `Update ${ota.version ?? ''} ready`}
+              </p>
+              {ota.status === 'ready' ? (
+                <button
+                  type="button"
+                  onClick={() => void applyOtaUpdate()}
+                  className="min-h-11 shrink-0 cursor-pointer rounded-xl bg-emerald-500 px-4 text-sm font-extrabold text-white transition-colors hover:bg-emerald-400"
+                >
+                  Restart now
+                </button>
+              ) : null}
+            </div>
+          ) : null}
           <section aria-labelledby="owner-profile-section-title">
             <h3
               id="owner-profile-section-title"

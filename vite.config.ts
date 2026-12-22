@@ -9,4 +9,18 @@ export default defineConfig({
     apply: 'serve',
   },
   plugins: [react(), tailwindcss()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id: string) {
+          if (!id.includes('node_modules')) return undefined;
+          if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'react';
+          if (id.includes('@supabase')) return 'supabase';
+          if (id.includes('dexie')) return 'dexie';
+          if (/node_modules\/(glisse|lucide-react)\//.test(id)) return 'ui';
+          return undefined;
+        },
+      },
+    },
+  },
 });

@@ -1,5 +1,8 @@
-import { jsPDF } from 'jspdf';
-import autoTable, { type RowInput } from 'jspdf-autotable';
+import { Capacitor } from '@capacitor/core';
+import { Directory, Filesystem } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
+import type { jsPDF } from 'jspdf';
+import type { RowInput } from 'jspdf-autotable';
 import {
   db,
   type Activity,
@@ -662,7 +665,11 @@ export async function buildFarmReportPdf(
   options: FarmReportOptions,
 ): Promise<BuiltFarmReportPdf> {
   const data = await gatherFarmReportData(options);
-  const doc = new jsPDF({
+  const [{ jsPDF: JsPdfCtor }, { default: autoTable }] = await Promise.all([
+    import('jspdf'),
+    import('jspdf-autotable'),
+  ]);
+  const doc = new JsPdfCtor({
     orientation: 'portrait',
     unit: 'mm',
     format: 'a4',
@@ -1289,6 +1296,21 @@ export async function downloadFarmReportPdf(
   options: FarmReportOptions,
 ): Promise<{ filename: string; summary: FarmReportSummary }> {
   const { doc, filename, summary } = await buildFarmReportPdf(options);
-  doc.save(filename);
+  if (Capacitor.isNativePlatform()) {
+    const dataUri = doc.output('datauristring');
+    const data = dataUri.slice(dataUri.indexOf('base64,') + 'base64,'.length);
+    const { uri } = await Filesystem.writeFile({
+      path: filename,
+      data,
+      directory: Directory.Cache,
+    });
+    await Share.share({
+      title: filename,
+      dialogTitle: 'Share farm report',
+      files: [uri],
+    });
+  } else {
+    doc.save(filename);
+  }
   return { filename, summary };
 }
