@@ -1,75 +1,15 @@
-# React + TypeScript + Vite
-
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
-
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
-
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
-
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+Farm ManagerAn offline-first agriculture and livestock management app built for real-world field use on Android and the web. Designed to replace fragile paper farm notebooks with fast 3-second daily entry, automatic debtor math, budget overspend alerts, offline reminders with label photos, and one-tap PDF reports.Download (Android APK)Latest Release: Download FarmManager-v1.0.0.apkOn Android, tap the downloaded APK and allow Install unknown apps for your browser if prompted. Subsequent UI and feature updates arrive automatically over the air (OTA) without reinstalling the APK.Key FeaturesOffline-First with Automatic Cloud Sync: All reads and writes hit local IndexedDB (Dexie.js) first so the app works with zero signal on the farm. Client-generated UUIDs, soft deletes, and a parent-first sync_queue automatically reconcile with Supabase Postgres whenever connectivity returns.Offline-Safe Google Sign-In: One-tap Google OAuth (using Chrome Custom Tabs + com.farmmanager.app://auth-callback on Android) with local session caching so you never get locked out offline.Expandable Categories, Activities & Preset Pricing: Starts seeded with Livestock and Farming and expands anytime from Owner Profile (e.g., Poultry, Beekeeping). Each activity tracks its own products and preset unit prices (e.g., Milk per liter, Eggs per tray).Daily Sales & Debtors Ledger: Automatic quantity × unit_price calculation with snapshotted historical prices so future price changes never rewrite past revenue. Supports Cash, Partial, and Unpaid credit sales, running debtor balances, partial or one-tap owner-approved repayments, and quick WhatsApp/SMS balance sharing.Seasonal & Monthly Budgets + Overspend Alerts: Create monthly, seasonal crop-cycle, or custom budgets per category or activity. Logging an expense immediately triggers a warning at 80% and a high-visibility Budget Exceeded alert at 100%, alongside lightweight non-cash loss logging.Offline Reminders with Instruction Tags & Label Photos: Schedule vaccine, fertilizer, medicine, and harvest reminders (with optional recurring cycles), attach dosage/application instructions and camera photos of medicine/fertilizer labels, and receive native Android local notifications even offline.Offline PDF Reports: Generate print-ready A4 financial and activity reports for any date range or category completely offline (jsPDF + jspdf-autotable), with one-tap native Android sharing.Field-Ready Liquid-Glass UI: High-contrast glisse liquid-glass cards over farm photography, thumb-friendly ≥44px tap targets, no-zoom WebView/viewport lock, and native Android hardware backstack navigation.Tech StackFrontend: React, TypeScript, Vite, Tailwind CSS v4, glisse, lucide-reactOffline Storage: Dexie.js (dexie, dexie-react-hooks)Backend: Supabase (PostgreSQL with strict Row Level Security, Google OAuth, Private Storage bucket reminder-photos)Mobile & OTA: Capacitor 8 (@capacitor/android, app, browser, filesystem, local-notifications, network, share) + @capgo/capacitor-updaterReports: Lazy-loaded jsPDF + jspdf-autotableLocal Setup1. Install Dependenciesgit clone https://github.com/milesmorales-cloud/farm-manager.git
+cd farm-manager
+npm install
+2. Configure SupabaseRun the initial SQL migration (001_initial_schema.sql) in your Supabase SQL Editor (creates all 11 tables, sync indexes, RLS policies, starter category seeding trigger, and the private reminder-photos bucket).Ensure the authenticated role has table privileges on public:GRANT USAGE ON SCHEMA public TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
+Enable Google under Authentication → Providers, and add both redirect URLs under Authentication → URL Configuration:http://localhost:5173com.farmmanager.app://auth-callback3. Environment VariablesCreate .env.local in the project root:VITE_SUPABASE_URL=https://<your-project-ref>.supabase.co
+VITE_SUPABASE_ANON_KEY=<your-anon-public-key>
+VITE_OTA_MANIFEST_URL=https://github.com/milesmorales-cloud/farm-manager/releases/latest/download/version.json
+4. Run Dev Servernpm run dev
+Android Build & OTA UpdatesOne-Time Native APK Build (JDK 21 Required)Gradle 8.14.3 requires JDK 21 (pin via org.gradle.java.home in android/gradle.properties if your system defaults to a newer JDK):npm run build
+npx cap sync android
+cd android && ./gradlew assembleDebug
+The debug APK outputs to android/app/build/outputs/apk/debug/app-debug.apk.Publishing Web-Only OTA Updates (No Gradle Rebuild)For any future React, CSS, or logic update that doesn't add new native plugins:OTA_BASE_URL="https://github.com/milesmorales-cloud/farm-manager/releases/latest/download" \
+  npm run ota:pack 1.0.1
+Upload releases/version.json and releases/farm-manager-1.0.1.zip to a new GitHub Release (v1.0.1). Installed phones download the compact web bundle in the background and surface a Restart now button inside Owner Profile.ScriptsCommandDescriptionnpm run devStart Vite local development servernpm run buildType-check (tsc -b) and build optimized code-split bundlenpm run lintRun ESLint across the codebasenpm run ota:pack <ver>Build and package a self-hosted OTA zip + version.json into releases/
