@@ -1,15 +1,104 @@
-Farm ManagerAn offline-first agriculture and livestock management app built for real-world field use on Android and the web. Designed to replace fragile paper farm notebooks with fast 3-second daily entry, automatic debtor math, budget overspend alerts, offline reminders with label photos, and one-tap PDF reports.Download (Android APK)Latest Release: Download FarmManager-v1.0.0.apkOn Android, tap the downloaded APK and allow Install unknown apps for your browser if prompted. Subsequent UI and feature updates arrive automatically over the air (OTA) without reinstalling the APK.Key FeaturesOffline-First with Automatic Cloud Sync: All reads and writes hit local IndexedDB (Dexie.js) first so the app works with zero signal on the farm. Client-generated UUIDs, soft deletes, and a parent-first sync_queue automatically reconcile with Supabase Postgres whenever connectivity returns.Offline-Safe Google Sign-In: One-tap Google OAuth (using Chrome Custom Tabs + com.farmmanager.app://auth-callback on Android) with local session caching so you never get locked out offline.Expandable Categories, Activities & Preset Pricing: Starts seeded with Livestock and Farming and expands anytime from Owner Profile (e.g., Poultry, Beekeeping). Each activity tracks its own products and preset unit prices (e.g., Milk per liter, Eggs per tray).Daily Sales & Debtors Ledger: Automatic quantity × unit_price calculation with snapshotted historical prices so future price changes never rewrite past revenue. Supports Cash, Partial, and Unpaid credit sales, running debtor balances, partial or one-tap owner-approved repayments, and quick WhatsApp/SMS balance sharing.Seasonal & Monthly Budgets + Overspend Alerts: Create monthly, seasonal crop-cycle, or custom budgets per category or activity. Logging an expense immediately triggers a warning at 80% and a high-visibility Budget Exceeded alert at 100%, alongside lightweight non-cash loss logging.Offline Reminders with Instruction Tags & Label Photos: Schedule vaccine, fertilizer, medicine, and harvest reminders (with optional recurring cycles), attach dosage/application instructions and camera photos of medicine/fertilizer labels, and receive native Android local notifications even offline.Offline PDF Reports: Generate print-ready A4 financial and activity reports for any date range or category completely offline (jsPDF + jspdf-autotable), with one-tap native Android sharing.Field-Ready Liquid-Glass UI: High-contrast glisse liquid-glass cards over farm photography, thumb-friendly ≥44px tap targets, no-zoom WebView/viewport lock, and native Android hardware backstack navigation.Tech StackFrontend: React, TypeScript, Vite, Tailwind CSS v4, glisse, lucide-reactOffline Storage: Dexie.js (dexie, dexie-react-hooks)Backend: Supabase (PostgreSQL with strict Row Level Security, Google OAuth, Private Storage bucket reminder-photos)Mobile & OTA: Capacitor 8 (@capacitor/android, app, browser, filesystem, local-notifications, network, share) + @capgo/capacitor-updaterReports: Lazy-loaded jsPDF + jspdf-autotableLocal Setup1. Install Dependenciesgit clone https://github.com/milesmorales-cloud/farm-manager.git
-cd farm-manager
-npm install
-2. Configure SupabaseRun the initial SQL migration (001_initial_schema.sql) in your Supabase SQL Editor (creates all 11 tables, sync indexes, RLS policies, starter category seeding trigger, and the private reminder-photos bucket).Ensure the authenticated role has table privileges on public:GRANT USAGE ON SCHEMA public TO authenticated;
-GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
-Enable Google under Authentication → Providers, and add both redirect URLs under Authentication → URL Configuration:http://localhost:5173com.farmmanager.app://auth-callback3. Environment VariablesCreate .env.local in the project root:VITE_SUPABASE_URL=https://<your-project-ref>.supabase.co
-VITE_SUPABASE_ANON_KEY=<your-anon-public-key>
-VITE_OTA_MANIFEST_URL=https://github.com/milesmorales-cloud/farm-manager/releases/latest/download/version.json
-4. Run Dev Servernpm run dev
-Android Build & OTA UpdatesOne-Time Native APK Build (JDK 21 Required)Gradle 8.14.3 requires JDK 21 (pin via org.gradle.java.home in android/gradle.properties if your system defaults to a newer JDK):npm run build
+# Farm Manager
+
+![React](https://img.shields.io/badge/React-TypeScript-61DAFB?logo=react&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-Tailwind_v4-646CFF?logo=vite&logoColor=white)
+![Capacitor](https://img.shields.io/badge/Capacitor_8-Android-119EFF?logo=capacitor&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Postgres_%2B_RLS-3ECF8E?logo=supabase&logoColor=white)
+![Dexie.js](https://img.shields.io/badge/Dexie.js-Offline--First-0F6FBF)
+
+Farm Manager is a field-ready Android app for tracking farm sales, debtors, budgets, losses and reminders. It works fully offline with Dexie.js and syncs to Supabase Postgres whenever a connection is available.
+
+## Download (Android APK)
+
+[**Download FarmManager-v1.0.0.apk**](https://github.com/milesmorales-cloud/farm-manager/releases/latest/download/FarmManager-v1.0.0.apk)
+
+Open the file on your phone and allow **Install unknown apps** for your browser or file manager when prompted. Future updates arrive automatically via OTA, so you don't need to reinstall.
+
+## Key Features
+
+- **Offline-first sync:** Dexie.js local database with Supabase Postgres sync.
+- **Offline-safe Google OAuth:** deep link `com.farmmanager.app://auth-callback`.
+- **Expandable catalog:** Categories → Activities → Products with preset unit pricing.
+- **Daily Sales:** price snapshots and a Debtors ledger (partial payments, owner approval, WhatsApp/SMS share).
+- **Budgets:** Seasonal/Monthly budgets with 80%/100% overspend alerts and Loss logging.
+- **Offline Reminders:** instructions, label photos and native local notifications.
+- **Offline PDF Reports:** generated on-device with `jsPDF`.
+- **Field-ready UI:** `glisse` liquid-glass design, ≥44px tap targets, no-zoom lock and Android backstack.
+
+## Tech Stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React, TypeScript, Vite, Tailwind CSS v4, `glisse` |
+| Offline DB | Dexie.js (IndexedDB) |
+| Backend | Supabase (Postgres, Auth, Row Level Security) |
+| Mobile & OTA | `Capacitor 8` + `@capgo/capacitor-updater` |
+| PDF Export | `jsPDF` + `jspdf-autotable` |
+
+## Local Development
+
+1. Clone the repo and install dependencies:
+
+   ```bash
+   git clone https://github.com/milesmorales-cloud/farm-manager.git
+   cd farm-manager
+   npm install
+   ```
+
+2. Set up Supabase. Run `001_initial_schema.sql` in the Supabase SQL Editor, then grant API access:
+
+   ```sql
+   GRANT USAGE ON SCHEMA public TO authenticated;
+   GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
+   ```
+
+   Then enable the **Google** provider under Authentication → Providers, and add both redirect URLs under Authentication → URL Configuration:
+
+   ```text
+   http://localhost:5173
+   com.farmmanager.app://auth-callback
+   ```
+
+3. Create `.env.local` in the project root:
+
+   ```bash
+   VITE_SUPABASE_URL=https://<your-project>.supabase.co
+   VITE_SUPABASE_ANON_KEY=<your-anon-key>
+   VITE_OTA_MANIFEST_URL=https://github.com/milesmorales-cloud/farm-manager/releases/latest/download/version.json
+   ```
+
+4. Start the dev server:
+
+   ```bash
+   npm run dev
+   ```
+
+## Android Build & OTA Releases
+
+### One-time APK build (Gradle)
+
+Gradle is only needed for the first install or native changes (plugins, manifest, Java). It requires **JDK 21**; set it via `org.gradle.java.home` in `android/gradle.properties`.
+
+```bash
+npm run build
 npx cap sync android
 cd android && ./gradlew assembleDebug
-The debug APK outputs to android/app/build/outputs/apk/debug/app-debug.apk.Publishing Web-Only OTA Updates (No Gradle Rebuild)For any future React, CSS, or logic update that doesn't add new native plugins:OTA_BASE_URL="https://github.com/milesmorales-cloud/farm-manager/releases/latest/download" \
-  npm run ota:pack 1.0.1
-Upload releases/version.json and releases/farm-manager-1.0.1.zip to a new GitHub Release (v1.0.1). Installed phones download the compact web bundle in the background and surface a Restart now button inside Owner Profile.ScriptsCommandDescriptionnpm run devStart Vite local development servernpm run buildType-check (tsc -b) and build optimized code-split bundlenpm run lintRun ESLint across the codebasenpm run ota:pack <ver>Build and package a self-hosted OTA zip + version.json into releases/
+# Output: android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+### Web OTA update (no Gradle)
+
+```bash
+OTA_BASE_URL="https://github.com/milesmorales-cloud/farm-manager/releases/latest/download" npm run ota:pack 1.0.1
+```
+
+Upload `releases/version.json` and `releases/farm-manager-1.0.1.zip` to a new GitHub Release (`v1.0.1`).
+
+## Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start the Vite dev server |
+| `npm run build` | Typecheck and build for production |
+| `npm run lint` | Run ESLint |
+| `npm run ota:pack <ver>` | Package a web OTA bundle and `version.json` |
