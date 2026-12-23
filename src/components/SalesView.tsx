@@ -399,10 +399,10 @@ export default function SalesView({ userId }: SalesViewProps) {
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       {/* Quick Sale Entry Card */}
-      <Glass variant="regular" className="rounded-3xl p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-3 mb-3">
+      <Glass variant="regular" className="rounded-3xl p-3.5 sm:p-4">
+        <div className="mb-2.5 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <ShoppingCart className="h-5 w-5 shrink-0 text-emerald-300" aria-hidden="true" />
             <h3 className="text-sm font-extrabold tracking-wide text-white uppercase">Quick Sale</h3>
@@ -423,8 +423,8 @@ export default function SalesView({ userId }: SalesViewProps) {
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          <div className="col-span-1 sm:col-span-1">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <div className="col-span-1 sm:col-span-2">
             <label className="flex items-center gap-2 text-xs font-bold tracking-wide text-slate-200/80 uppercase mb-1.5">
               <Tag className="h-3 w-3 shrink-0 text-emerald-300/70" aria-hidden="true" />
               Product
@@ -466,11 +466,11 @@ export default function SalesView({ userId }: SalesViewProps) {
               type="date"
               value={saleDate}
               onChange={(e) => setSaleDate(e.target.value)}
-              className="w-full min-h-11 rounded-xl border border-white/20 bg-white/[0.05] px-3 py-2 text-sm font-semibold text-slate-100 focus:outline-none focus:border-emerald-300/70"
+              className="w-full min-h-10 rounded-xl border border-white/20 bg-white/[0.05] px-3 py-1.5 text-sm font-semibold text-slate-100 focus:outline-none focus:border-emerald-300/70"
             />
           </div>
 
-          <div className="col-span-1 sm:col-span-1 lg:col-span-2">
+          <div className="col-span-1 sm:col-span-1">
             <label className="flex items-center gap-2 text-xs font-bold tracking-wide text-slate-200/80 uppercase mb-1.5">
               <Calculator className="h-3 w-3 shrink-0 text-emerald-300/70" aria-hidden="true" />
               Quantity
@@ -482,7 +482,7 @@ export default function SalesView({ userId }: SalesViewProps) {
                 step="0.01"
                 value={quantity}
                 onChange={(e) => setQuantity(e.target.value)}
-                className="w-full min-h-11 rounded-xl border border-white/20 bg-white/[0.05] px-3 py-2 text-sm font-semibold text-slate-100 focus:outline-none focus:border-emerald-300/70"
+                className="w-full min-h-10 rounded-xl border border-white/20 bg-white/[0.05] px-3 py-1.5 text-sm font-semibold text-slate-100 focus:outline-none focus:border-emerald-300/70"
               />
               <span className="text-xs font-bold text-slate-300/70">
                 {selectedProduct ? selectedProduct.unit : 'units'}
@@ -491,13 +491,13 @@ export default function SalesView({ userId }: SalesViewProps) {
             <p className="mt-1.5 text-xs font-bold tracking-wide text-slate-400 uppercase">
               Live total
             </p>
-            <p className="text-2xl font-extrabold text-white">
+            <p className="mt-1.5 text-xl font-extrabold text-white">
               {formatCurrencyAmount(liveTotal, 'TZS')}
             </p>
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div className="col-span-1 sm:col-span-2">
             <label className="flex items-center gap-2 text-xs font-bold tracking-wide text-slate-200/80 uppercase mb-1.5">
               <CreditCard className="h-3 w-3 shrink-0 text-emerald-300/70" aria-hidden="true" />
@@ -540,7 +540,7 @@ export default function SalesView({ userId }: SalesViewProps) {
                   ? 'TZS 0'
                   : formatCurrencyAmount(liveTotal, 'TZS')
               }
-              className={`w-full min-h-11 rounded-xl border border-white/20 bg-white/[0.05] px-3 py-2 text-sm font-semibold ${
+              className={`w-full min-h-10 rounded-xl border border-white/20 bg-white/[0.05] px-3 py-1.5 text-sm font-semibold ${
                 paymentMode === 'partial' ? 'text-slate-100' : 'text-slate-400/60'
               } focus:outline-none focus:border-emerald-300/70 ${paymentMode !== 'partial' ? 'cursor-not-allowed' : ''}`}
             />
@@ -582,14 +582,14 @@ export default function SalesView({ userId }: SalesViewProps) {
                     value={newDebtorName}
                     onChange={(e) => setNewDebtorName(e.target.value)}
                     placeholder="Name"
-                    className="min-h-11 rounded-xl border border-white/20 bg-white/[0.05] px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-300/70"
+                    className="min-h-10 rounded-xl border border-white/20 bg-white/[0.05] px-3 py-1.5 text-sm text-slate-100 focus:outline-none focus:border-emerald-300/70"
                   />
                   <input
                     type="tel"
                     value={newDebtorPhone}
                     onChange={(e) => setNewDebtorPhone(e.target.value)}
                     placeholder="Phone (optional)"
-                    className="min-h-11 rounded-xl border border-white/20 bg-white/[0.05] px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-300/70"
+                    className="min-h-10 rounded-xl border border-white/20 bg-white/[0.05] px-3 py-1.5 text-sm text-slate-100 focus:outline-none focus:border-emerald-300/70"
                   />
                   <button
                     type="button"
@@ -615,7 +615,7 @@ export default function SalesView({ userId }: SalesViewProps) {
           )}
         </div>
 
-        <div className="mt-4 flex items-center justify-between gap-3">
+        <div className="mt-3 flex items-center justify-between gap-3">
           <label className="flex items-center gap-2 text-xs font-bold tracking-wide text-slate-200/80 uppercase cursor-pointer select-none">
             <input
               type="checkbox"
@@ -633,7 +633,7 @@ export default function SalesView({ userId }: SalesViewProps) {
             type="button"
             onClick={handleRecordSale}
             disabled={!selectedProduct || quantityNum <= 0 || !saleDate}
-            className="min-h-12 cursor-pointer rounded-xl border border-emerald-300/45 bg-emerald-500/20 px-5 py-2.5 text-xs font-extrabold text-emerald-100 transition-colors hover:bg-emerald-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="min-h-11 cursor-pointer rounded-xl border border-emerald-300/45 bg-emerald-500/20 px-4 py-2 text-xs font-extrabold text-emerald-100 transition-colors hover:bg-emerald-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
             Record Sale
@@ -642,8 +642,8 @@ export default function SalesView({ userId }: SalesViewProps) {
       </Glass>
 
       {/* Live Summary Strip */}
-      <Glass variant="regular" className="rounded-2xl p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+      <Glass variant="regular" className="rounded-2xl p-3.5 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-2.5">
           <h3 className="text-sm font-extrabold tracking-wide text-white uppercase">
             Live Summary
           </h3>
@@ -700,7 +700,7 @@ export default function SalesView({ userId }: SalesViewProps) {
           </select>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
           <div className="rounded-xl border border-white/15 bg-white/[0.06] p-3">
             <p className="text-xs font-bold tracking-wide text-slate-200/80 uppercase">Total Sales Value</p>
             <p className="mt-1 text-2xl font-extrabold text-white">
@@ -726,11 +726,11 @@ export default function SalesView({ userId }: SalesViewProps) {
         </div>
 
         {quantityByProduct.length > 0 && (
-          <div className="mt-4">
+          <div className="mt-3">
             <p className="text-xs font-bold tracking-wide text-slate-200/80 uppercase mb-2">
               Quantity Sold per Product
             </p>
-            <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <ul className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               {quantityByProduct.slice(0, 6).map((item) => (
                 <li
                   key={item.name}
@@ -748,8 +748,8 @@ export default function SalesView({ userId }: SalesViewProps) {
       </Glass>
 
       {/* Date-Ordered Sales Ledger */}
-      <Glass variant="regular" className="rounded-2xl p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-3 mb-3">
+      <Glass variant="regular" className="rounded-2xl p-3.5 sm:p-4">
+        <div className="flex items-center justify-between gap-3 mb-2.5">
           <div className="flex items-center gap-2">
             <LayoutList className="h-5 w-5 shrink-0 text-emerald-300" aria-hidden="true" />
             <h3 className="text-sm font-extrabold tracking-wide text-white uppercase">
@@ -779,7 +779,7 @@ export default function SalesView({ userId }: SalesViewProps) {
                 const customer = sale.customer_id ? customerById.get(sale.customer_id) : null;
                 const balance = saleBalance(sale);
                 return (
-                  <li key={sale.id} className="pt-3 pb-3 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
+                  <li key={sale.id} className="pt-2.5 pb-2.5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
                     <div className="flex flex-col sm:flex-col gap-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <p className="text-xs font-bold text-slate-300 truncate">
@@ -846,7 +846,7 @@ export default function SalesView({ userId }: SalesViewProps) {
         )}
 
         {deleteConfirmId && (
-          <div className="mt-3 rounded-xl border border-rose-400/55 bg-rose-950/70 px-3.5 py-2 text-xs font-semibold text-rose-100">
+          <div className="mt-2.5 rounded-xl border border-rose-400/55 bg-rose-950/70 px-3.5 py-2 text-xs font-semibold text-rose-100">
             Sale marked for removal. Confirm below.
             <div className="mt-2 flex gap-2">
               <button

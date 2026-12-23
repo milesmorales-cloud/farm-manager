@@ -281,6 +281,17 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
   const ownerDisplay =
     profile?.full_name?.trim() || user.full_name?.trim() || user.email || 'Farm Owner';
   const ownerSubtitle = `${ownerDisplay} · ${currency}`;
+  const syncNote = `Sync: ${
+    status === 'offline'
+      ? 'Offline'
+      : status === 'syncing'
+        ? 'Syncing…'
+        : status === 'error'
+          ? 'Sync Error'
+          : 'Online'
+  } · ${pendingCount > 0 ? `${pendingCount} pending` : 'Up to date'} · Last synced ${formatSyncTimestamp(
+    lastSyncedAt,
+  )}`;
 
   const { navigateTab, showExitToast } = useBackstack({
     activeTab,
@@ -326,30 +337,8 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
           />
         ) : (
           <>
-            <Glass variant="regular" className="rounded-3xl p-5">
-              <h2 className="text-sm font-extrabold tracking-wide text-emerald-200 uppercase">
-                Sync Overview
-              </h2>
-              <div className="mt-3 grid grid-cols-2 gap-3">
-                <div className="rounded-2xl border border-white/15 bg-white/[0.08] p-4">
-                  <p className="text-xs font-bold tracking-wide text-slate-200/80 uppercase">
-                    Pending Queue
-                  </p>
-                  <p className="mt-1 text-2xl font-extrabold text-white">{pendingCount}</p>
-                </div>
-                <div className="rounded-2xl border border-white/15 bg-white/[0.08] p-4">
-                  <p className="text-xs font-bold tracking-wide text-slate-200/80 uppercase">
-                    Last Synced
-                  </p>
-                  <p className="mt-1 text-sm font-bold text-white sm:text-base">
-                    {formatSyncTimestamp(lastSyncedAt)}
-                  </p>
-                </div>
-              </div>
-            </Glass>
-
-            <Glass variant="regular" className="rounded-3xl p-5">
-              <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+            <Glass variant="regular" className="rounded-3xl p-3.5 sm:p-4">
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2.5">
                 <h2 className="text-lg font-extrabold tracking-tight text-white">
                   Farm Snapshot
                 </h2>
@@ -372,11 +361,11 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
                   </button>
                 </div>
               </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <button
                   type="button"
                   onClick={() => setActiveTab('sales')}
-                  className="flex min-h-24 cursor-pointer flex-col justify-between rounded-2xl border border-white/15 bg-white/[0.08] p-4 text-left transition-colors hover:border-emerald-300/50 hover:bg-white/[0.12]"
+                  className="flex min-h-20 cursor-pointer flex-col justify-between rounded-2xl border border-white/15 bg-white/[0.08] p-3 text-left transition-colors hover:border-emerald-300/50 hover:bg-white/[0.12]"
                 >
                   <p className="text-xs font-bold tracking-wide text-slate-200/80 uppercase">
                     Cash Collected (Month)
@@ -389,7 +378,7 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
                 <button
                   type="button"
                   onClick={() => setActiveTab('debtors')}
-                  className="flex min-h-24 cursor-pointer flex-col justify-between rounded-2xl border border-white/15 bg-white/[0.08] p-4 text-left transition-colors hover:border-rose-300/50 hover:bg-white/[0.12]"
+                  className="flex min-h-20 cursor-pointer flex-col justify-between rounded-2xl border border-white/15 bg-white/[0.08] p-3 text-left transition-colors hover:border-rose-300/50 hover:bg-white/[0.12]"
                 >
                   <p className="text-xs font-bold tracking-wide text-slate-200/80 uppercase">
                     Total Owed by Debtors
@@ -402,7 +391,7 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
                 <button
                   type="button"
                   onClick={() => setActiveTab('expenses')}
-                  className={`flex min-h-24 cursor-pointer flex-col justify-between rounded-2xl border p-4 text-left transition-colors ${
+                  className={`flex min-h-20 cursor-pointer flex-col justify-between rounded-2xl border p-3 text-left transition-colors ${
                     budgetKpi.anyExceeded
                       ? 'border-rose-400/75 bg-rose-950/65 hover:bg-rose-950/80'
                       : budgetKpi.anyWarning
@@ -457,7 +446,7 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
                 <button
                   type="button"
                   onClick={() => setActiveTab('reminders')}
-                  className={`flex min-h-24 cursor-pointer flex-col justify-between rounded-2xl border p-4 text-left transition-colors ${
+                  className={`flex min-h-20 cursor-pointer flex-col justify-between rounded-2xl border p-3 text-left transition-colors ${
                     reminderKpi.overdue > 0
                       ? 'border-amber-300/60 bg-amber-950/40 hover:bg-amber-950/55'
                       : 'border-white/15 bg-white/[0.08] hover:border-emerald-300/50 hover:bg-white/[0.12]'
@@ -485,8 +474,8 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
               </div>
             </Glass>
 
-            <Glass variant="regular" className="rounded-3xl p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+            <Glass variant="regular" className="rounded-3xl p-3.5 sm:p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <div className="flex items-center gap-2.5">
                   <h2 className="text-lg font-extrabold tracking-tight text-white">
                     Farm Categories
@@ -507,11 +496,11 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
               </div>
 
               {categories.length === 0 ? (
-                <div className="mt-4 rounded-2xl border border-dashed border-white/25 bg-white/[0.06] p-6 text-center text-sm font-semibold text-slate-200">
+                <div className="mt-3 rounded-2xl border border-dashed border-white/25 bg-white/[0.06] p-4 text-center text-sm font-semibold text-slate-200">
                   Syncing local farm categories…
                 </div>
               ) : (
-                <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <ul className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {categories.map((category) => {
                     const stats = countsByCategory.get(category.id) ?? {
                       activeActivities: 0,
@@ -524,7 +513,7 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
                           type="button"
                           onClick={() => setSelectedCategoryId(category.id)}
                           aria-label={`Manage ${category.name} activities and products`}
-                          className="group flex min-h-32 w-full cursor-pointer flex-col justify-between rounded-2xl border border-white/15 bg-white/[0.08] p-4 text-left transition-colors hover:border-emerald-300/55 hover:bg-white/[0.14]"
+                          className="group flex min-h-28 w-full cursor-pointer flex-col justify-between rounded-2xl border border-white/15 bg-white/[0.08] p-3 text-left transition-colors hover:border-emerald-300/55 hover:bg-white/[0.14]"
                         >
                           <div>
                             <div className="flex items-center justify-between gap-2">
@@ -545,13 +534,13 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
                             </div>
 
                             {category.description && (
-                              <p className="mt-2.5 text-sm leading-relaxed text-slate-100/85">
+                              <p className="mt-2 text-sm leading-relaxed text-slate-100/85">
                                 {category.description}
                               </p>
                             )}
                           </div>
 
-                          <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/10 pt-3">
+                          <div className="mt-3 flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
                             <span className="text-xs font-bold text-emerald-200">
                               {stats.activeActivities}{' '}
                               {stats.activeActivities === 1 ? 'activity' : 'activities'} ·{' '}
@@ -590,6 +579,7 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
         fallbackFarmName={fallbackFarmName}
         profile={profile}
         initialSection={profileModalSection}
+        syncNote={syncNote}
       />
 
       <ExportModal
@@ -625,14 +615,14 @@ function AppContent() {
       >
         <img
           data-glisse-backdrop=""
-          src="/bg-farm.jpeg"
+          src="/bg-default.jpg"
           alt=""
           aria-hidden="true"
           className="fixed inset-0 -z-20 h-full w-full object-cover object-center"
         />
         <div
           aria-hidden="true"
-          className="fixed inset-0 -z-10 bg-gradient-to-b from-slate-950/55 via-emerald-950/45 to-slate-950/80"
+          className="fixed inset-0 -z-10 bg-gradient-to-b from-slate-950/65 via-emerald-950/55 to-slate-950/75"
         />
         <Glass variant="regular" className="rounded-3xl px-8 py-6">
           <div role="status" aria-live="polite" className="flex flex-col items-center gap-3">

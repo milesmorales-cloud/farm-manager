@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Glass } from 'glisse';
 import { useBackOverlay } from '../hooks/useBackstack';
@@ -215,6 +216,8 @@ export default function RemindersView({ userId }: RemindersViewProps) {
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [lightbox, setLightbox] = useState<{ url: string; title: string } | null>(null);
+  const isNative = Capacitor.isNativePlatform();
+  const safeTop = isNative ? 'max(env(safe-area-inset-top, 0px), 2.5rem)' : undefined;
   useBackOverlay(lightbox !== null, () => setLightbox(null));
 
   // Create form state
@@ -462,10 +465,10 @@ export default function RemindersView({ userId }: RemindersViewProps) {
     REMINDER_TYPES.find((item) => item.value === type) ?? REMINDER_TYPES[4];
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       {/* Create Reminder Form */}
-      <Glass variant="regular" className="rounded-3xl p-5">
-        <div className="mb-4 flex items-center justify-between gap-2">
+      <Glass variant="regular" className="rounded-3xl p-3.5 sm:p-4">
+        <div className="mb-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Bell className="h-5 w-5 shrink-0 text-emerald-300" aria-hidden="true" />
             <h2 className="text-base font-extrabold tracking-tight text-white">
@@ -497,7 +500,7 @@ export default function RemindersView({ userId }: RemindersViewProps) {
           </div>
         )}
 
-        <form onSubmit={(e) => void handleCreateReminder(e)} className="space-y-3.5">
+        <form onSubmit={(e) => void handleCreateReminder(e)} className="space-y-2.5">
           {/* Type selector */}
           <div>
             <p className="mb-1.5 text-xs font-bold tracking-wide text-slate-200/85 uppercase">
@@ -526,7 +529,7 @@ export default function RemindersView({ userId }: RemindersViewProps) {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <div>
               <label
                 htmlFor="reminder-title"
@@ -541,7 +544,7 @@ export default function RemindersView({ userId }: RemindersViewProps) {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="e.g., Deworm dairy herd, Apply CAN top-dress"
-                className="min-h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3.5 py-2 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
+                className="min-h-10 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
               />
             </div>
 
@@ -584,7 +587,7 @@ export default function RemindersView({ userId }: RemindersViewProps) {
                 required
                 value={dueAt}
                 onChange={(e) => setDueAt(e.target.value)}
-                className="min-h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3.5 py-2 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
+                className="min-h-10 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
               />
             </div>
 
@@ -604,7 +607,7 @@ export default function RemindersView({ userId }: RemindersViewProps) {
                   value={recurrenceDays}
                   onChange={(e) => setRecurrenceDays(e.target.value)}
                   placeholder="One-time"
-                  className="min-h-11 min-w-0 flex-1 rounded-xl border border-white/20 bg-white/[0.06] px-3 py-2 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
+                  className="min-h-10 min-w-0 flex-1 rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
                 />
                 {RECURRENCE_PRESETS.map((preset) => (
                   <button
@@ -642,7 +645,7 @@ export default function RemindersView({ userId }: RemindersViewProps) {
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
               placeholder="e.g., 2ml per 10kg body weight subcutaneously · Withdraw milk 48h"
-              className="w-full rounded-xl border border-white/20 bg-white/[0.06] px-3.5 py-2.5 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
+              className="w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-2 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
             />
           </div>
 
@@ -697,7 +700,7 @@ export default function RemindersView({ userId }: RemindersViewProps) {
           <button
             type="submit"
             disabled={saving}
-            className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-emerald-300/50 bg-emerald-500/30 px-4 py-2.5 text-sm font-extrabold text-white transition-colors hover:bg-emerald-500/40 disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-emerald-300/50 bg-emerald-500/30 px-4 py-2 text-sm font-extrabold text-white transition-colors hover:bg-emerald-500/40 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{saving ? 'Saving Reminder…' : 'Save Reminder'}</span>
@@ -706,7 +709,7 @@ export default function RemindersView({ userId }: RemindersViewProps) {
       </Glass>
 
       {/* Filters & Reminder List */}
-      <Glass variant="regular" className="rounded-3xl p-5">
+      <Glass variant="regular" className="rounded-3xl p-3.5 sm:p-4">
         {/* Status Filter Pills */}
         <div
           role="tablist"
@@ -785,7 +788,7 @@ export default function RemindersView({ userId }: RemindersViewProps) {
         </div>
 
         {/* Reminder Cards */}
-        <div className="mt-4">
+        <div className="mt-3">
           {visibleReminders.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-white/25 bg-white/[0.06] p-6 text-center text-sm font-semibold text-slate-200">
               {statusFilter === 'overdue'
@@ -819,12 +822,12 @@ export default function RemindersView({ userId }: RemindersViewProps) {
                 return (
                   <li
                     key={reminder.id}
-                    className={`rounded-2xl border p-4 ${
+                    className={`rounded-2xl border p-3 ${
                       isOverdue
                         ? 'border-rose-400/60 bg-rose-950/35'
                         : reminder.is_completed
                           ? 'border-white/10 bg-white/[0.04]'
-                          : 'border-white/15 bg-white/[0.06]'
+                          : 'border-white/15 bg-white/[0.08]'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-3">
@@ -948,7 +951,7 @@ export default function RemindersView({ userId }: RemindersViewProps) {
 
                     {/* Expanded Instructions Tag + Label Photo */}
                     {hasDetails && isExpanded && (
-                      <div className="mt-3 space-y-3 rounded-2xl border border-emerald-300/30 bg-slate-950/60 p-3.5">
+                      <div className="mt-3 space-y-3 rounded-2xl border border-emerald-300/30 bg-slate-950/60 p-3">
                         {reminder.instructions && (
                           <div>
                             <p className="text-[11px] font-extrabold tracking-wide text-emerald-200 uppercase">
@@ -972,7 +975,7 @@ export default function RemindersView({ userId }: RemindersViewProps) {
 
                     {/* Confirm delete */}
                     {isConfirming && (
-                      <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-rose-400/50 bg-rose-950/70 px-3 py-2">
+                      <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-rose-400/50 bg-rose-950/70 px-3 py-2">
                         <span className="text-xs font-bold text-rose-100">
                           Delete this reminder?
                         </span>
@@ -1010,6 +1013,7 @@ export default function RemindersView({ userId }: RemindersViewProps) {
           aria-modal="true"
           aria-label={`Label photo for ${lightbox.title}`}
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 p-4"
+          style={{ paddingTop: safeTop }}
           onClick={() => setLightbox(null)}
         >
           <div

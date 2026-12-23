@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Glass } from 'glisse';
 import { Calendar, Check, Download, FileText, Loader2, X } from 'lucide-react';
@@ -63,6 +64,8 @@ export function ExportModal(props: ExportModalProps) {
 
 function ExportModalContent({ onClose, userId }: ExportModalProps) {
   const initialRange = useMemo(() => computePresetRange('month'), []);
+  const isNative = Capacitor.isNativePlatform();
+  const safeTop = isNative ? 'max(env(safe-area-inset-top, 0px), 2.5rem)' : undefined;
   const [preset, setPreset] = useState<DatePreset>('month');
   const [startDate, setStartDate] = useState(initialRange.startDate);
   const [endDate, setEndDate] = useState(initialRange.endDate);
@@ -301,6 +304,7 @@ function ExportModalContent({ onClose, userId }: ExportModalProps) {
   return (
     <div
       className="fixed inset-0 z-40 flex items-end justify-center bg-slate-950/75 p-3 sm:items-center sm:p-4"
+      style={{ paddingTop: safeTop }}
       onClick={(event) => {
         if (event.target === event.currentTarget && !isExporting) {
           onClose();

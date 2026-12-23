@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { Glass } from 'glisse';
 import {
   Bell,
@@ -5,7 +6,7 @@ import {
   LogOut,
   Receipt,
   ShoppingBag,
-  SlidersHorizontal,
+  User,
   Users,
   WifiOff,
   type LucideIcon,
@@ -61,48 +62,53 @@ export function AppShell({
   isOfflineSession,
   children,
 }: AppShellProps) {
+  const isNative = Capacitor.isNativePlatform();
+  const safeTop = isNative ? 'max(env(safe-area-inset-top, 0px), 2.5rem)' : undefined;
+  const safeBottom = isNative ? 'max(env(safe-area-inset-bottom, 0px), 0.75rem)' : undefined;
+
   return (
-    <div data-theme="dark" className="relative min-h-svh text-slate-50">
+    <div
+      data-theme="dark"
+      className="relative min-h-svh text-slate-50"
+      style={{ paddingTop: safeTop, paddingBottom: safeBottom }}
+    >
       <img
         data-glisse-backdrop=""
-        src="/bg-farm.jpeg"
+        src="/bg-default.jpg"
         alt=""
         aria-hidden="true"
         className="fixed inset-0 -z-20 h-full w-full object-cover object-center"
       />
       <div
         aria-hidden="true"
-        className="fixed inset-0 -z-10 bg-gradient-to-b from-slate-950/45 via-emerald-950/35 to-slate-950/75"
+        className="fixed inset-0 -z-10 bg-gradient-to-b from-slate-950/65 via-emerald-950/55 to-slate-950/75"
       />
 
-      <header className="sticky top-0 z-20 px-3 pt-3 sm:px-4">
+      <header className="sticky top-0 z-20 px-3 pt-2.5 sm:px-4">
         <Glass
           variant="regular"
-          className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-3xl px-4 py-3"
+          className="mx-auto flex max-w-xl flex-wrap items-center justify-between gap-2 rounded-3xl px-3.5 py-2.5"
         >
-          <button
-            type="button"
-            onClick={onOpenProfile}
-            aria-label={`Open profile and category settings for ${farmName}`}
-            className="group flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-2xl px-2 py-1 text-left transition-colors hover:bg-white/[0.1]"
-          >
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <h1 className="truncate text-lg font-extrabold tracking-tight text-white sm:text-xl">
-                  {farmName}
-                </h1>
-                <SlidersHorizontal
-                  className="h-4 w-4 shrink-0 text-emerald-300/85 transition-colors group-hover:text-emerald-200"
-                  aria-hidden="true"
-                />
-              </div>
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <button
+              type="button"
+              onClick={onOpenProfile}
+              aria-label="Open Profile"
+              className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full bg-emerald-500/20 border border-emerald-300/30 text-white transition-colors hover:bg-emerald-500/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300"
+            >
+              <User className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <div className="min-w-0">
+              <h1 className="truncate text-lg font-extrabold tracking-tight text-white sm:text-xl">
+                {farmName}
+              </h1>
               <p className="truncate text-xs font-semibold text-slate-200/85 sm:text-sm">
                 {ownerSubtitle}
               </p>
             </div>
-          </button>
+          </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <SyncStatusBadge
               status={syncStatus}
               pendingCount={pendingCount}
@@ -123,7 +129,7 @@ export function AppShell({
         </Glass>
       </header>
 
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-3 pt-5 pb-28 sm:px-4">
+      <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-3 pt-4 pb-28 sm:px-4">
         {isOfflineSession && (
           <div
             role="status"
@@ -160,7 +166,7 @@ export function AppShell({
         aria-label="Primary navigation"
         className="fixed inset-x-0 bottom-0 z-20 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4"
       >
-        <Glass variant="regular" className="mx-auto max-w-3xl rounded-3xl px-2 py-2">
+        <Glass variant="regular" className="mx-auto max-w-xl rounded-3xl px-2 py-1.5">
           <ul className="grid grid-cols-5 gap-1">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
@@ -171,13 +177,13 @@ export function AppShell({
                     type="button"
                     onClick={() => onTabChange(item.id)}
                     aria-current={isActive ? 'page' : undefined}
-                    className={`flex min-h-12 w-full cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border px-1 py-1.5 text-[11px] font-bold transition-colors sm:text-xs ${
+                    className={`flex min-h-11 w-full cursor-pointer flex-col items-center justify-center gap-0.5 rounded-2xl border px-1 py-1 text-[11px] font-bold transition-colors sm:text-xs ${
                       isActive
                         ? 'border-emerald-300/45 bg-emerald-400/25 text-white shadow-xs'
                         : 'border-transparent bg-transparent text-slate-200/90 hover:bg-white/[0.08] hover:text-white'
                     }`}
                   >
-                    <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                     <span className="truncate">{item.label}</span>
                   </button>
                 </li>

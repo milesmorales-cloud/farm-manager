@@ -288,9 +288,9 @@ export default function DebtorsView({ userId }: DebtorsViewProps) {
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       {/* Outstanding Debt Banner */}
-      <Glass variant="regular" className="rounded-3xl p-4 sm:p-5">
+      <Glass variant="regular" className="rounded-3xl p-3.5 sm:p-4">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <Wallet className="h-6 w-6 shrink-0 text-rose-200" aria-hidden="true" />
@@ -326,8 +326,8 @@ export default function DebtorsView({ userId }: DebtorsViewProps) {
       )}
 
       {/* Active Debtors List */}
-      <Glass variant="regular" className="rounded-2xl p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-3 mb-3">
+      <Glass variant="regular" className="rounded-2xl p-3.5 sm:p-4">
+        <div className="flex items-center justify-between gap-3 mb-2.5">
           <div className="flex items-center gap-2">
             <Users className="h-5 w-5 shrink-0 text-emerald-300" aria-hidden="true" />
             <h3 className="text-sm font-extrabold tracking-wide text-white uppercase">
@@ -343,7 +343,7 @@ export default function DebtorsView({ userId }: DebtorsViewProps) {
           </button>
         </div>
 
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           {debtorEntries.length === 0 && !showSettled ? (
             <div className="rounded-xl border border-dashed border-white/25 bg-white/[0.06] p-6 text-center text-sm font-semibold text-slate-200">
               No outstanding debts. All customers are settled up.
@@ -356,7 +356,7 @@ export default function DebtorsView({ userId }: DebtorsViewProps) {
                 return (
                   <div
                     key={customer.id}
-                    className="rounded-2xl border border-white/15 bg-white/[0.06] p-3 sm:p-4"
+                    className="rounded-2xl border border-white/15 bg-white/[0.08] p-3"
                   >
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
                       <div className="flex flex-col sm:flex-col gap-1">
@@ -390,7 +390,7 @@ export default function DebtorsView({ userId }: DebtorsViewProps) {
                         return (
                           <div
                             key={sale.id}
-                            className="rounded-xl border border-white/10 bg-white/[0.04] p-2.5"
+                            className="rounded-xl border border-white/10 bg-white/[0.08] p-3"
                           >
                             <div className="flex items-center justify-between gap-2 mb-1">
                               <div className="flex items-center gap-1.5">
@@ -550,8 +550,8 @@ export default function DebtorsView({ userId }: DebtorsViewProps) {
 
       {/* Share compose overlay */}
       {shareText && (
-        <Glass variant="regular" className="rounded-2xl p-4 sm:p-5">
-          <div className="flex items-center justify-between gap-3 mb-3">
+        <Glass variant="regular" className="rounded-2xl p-3.5 sm:p-4">
+          <div className="flex items-center justify-between gap-3 mb-2.5">
             <h3 className="text-sm font-extrabold tracking-wide text-white uppercase">
               Share Balance
             </h3>
@@ -571,7 +571,7 @@ export default function DebtorsView({ userId }: DebtorsViewProps) {
             <p className="text-[11px] font-bold text-slate-300/70 mb-2">Message preview</p>
             <p className="text-sm text-slate-200 whitespace-pre-wrap break-words">{shareText}</p>
           </div>
-          <div className="mt-4 flex gap-3">
+          <div className="mt-3 flex gap-2.5">
             <button
               type="button"
               onClick={handleShareBalance}

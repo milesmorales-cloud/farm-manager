@@ -494,7 +494,7 @@ export default function ExpensesView({
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-3">
       {/* Segmented Switcher */}
       <Glass variant="regular" className="rounded-3xl p-2">
         <div role="tablist" aria-label="Operations sections" className="grid grid-cols-3 gap-1.5">
@@ -644,8 +644,8 @@ export default function ExpensesView({
       {/* ==================== EXPENSES SUB-TAB ==================== */}
       {subTab === 'expenses' && (
         <>
-          <Glass variant="regular" className="rounded-3xl p-5">
-            <div className="mb-4 flex items-center justify-between gap-2">
+          <Glass variant="regular" className="rounded-3xl p-3.5 sm:p-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Receipt className="h-5 w-5 shrink-0 text-emerald-300" aria-hidden="true" />
                 <h2 className="text-base font-extrabold tracking-tight text-white">
@@ -657,8 +657,8 @@ export default function ExpensesView({
               </span>
             </div>
 
-            <form onSubmit={(e) => void handleRecordExpense(e)} className="space-y-3.5">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <form onSubmit={(e) => void handleRecordExpense(e)} className="space-y-2.5">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <div>
                   <label
                     htmlFor="expense-title"
@@ -673,7 +673,7 @@ export default function ExpensesView({
                     value={expenseTitle}
                     onChange={(e) => setExpenseTitle(e.target.value)}
                     placeholder="e.g., Dairy meal 70kg, Vet checkup"
-                    className="min-h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3.5 py-2 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
+                    className="min-h-10 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
                   />
                 </div>
 
@@ -693,7 +693,7 @@ export default function ExpensesView({
                     value={expenseAmount}
                     onChange={(e) => setExpenseAmount(e.target.value)}
                     placeholder="0"
-                    className="min-h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3.5 py-2 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
+                    className="min-h-10 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
                   />
                 </div>
 
@@ -710,7 +710,7 @@ export default function ExpensesView({
                     required
                     value={expenseDate}
                     onChange={(e) => setExpenseDate(e.target.value)}
-                    className="min-h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3.5 py-2 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
+                    className="min-h-10 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
                   />
                 </div>
 
@@ -725,7 +725,7 @@ export default function ExpensesView({
                     id="expense-activity"
                     value={expenseActivityId}
                     onChange={(e) => setExpenseActivityId(e.target.value)}
-                    className="min-h-11 w-full cursor-pointer rounded-xl border border-white/20 bg-slate-900/90 px-3.5 py-2 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
+                    className="min-h-10 w-full cursor-pointer rounded-xl border border-white/20 bg-slate-900/90 px-3 py-1.5 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
                   >
                     <option value="">General / Whole Farm</option>
                     {groupedActivities.map((group) => (
@@ -741,7 +741,7 @@ export default function ExpensesView({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <div>
                   <label
                     htmlFor="expense-budget"
@@ -753,7 +753,7 @@ export default function ExpensesView({
                     id="expense-budget"
                     value={expenseBudgetChoice}
                     onChange={(e) => setExpenseBudgetChoice(e.target.value)}
-                    className="min-h-11 w-full cursor-pointer rounded-xl border border-white/20 bg-slate-900/90 px-3.5 py-2 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
+                    className="min-h-10 w-full cursor-pointer rounded-xl border border-white/20 bg-slate-900/90 px-3 py-1.5 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
                   >
                     <option value="auto">Auto-match active budget</option>
                     <option value="none">No budget (untracked)</option>
@@ -793,7 +793,7 @@ export default function ExpensesView({
                     value={expenseNotes}
                     onChange={(e) => setExpenseNotes(e.target.value)}
                     placeholder="Supplier, receipt ref, remarks…"
-                    className="min-h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3.5 py-2 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
+                    className="min-h-10 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
                   />
                 </div>
               </div>
@@ -801,7 +801,7 @@ export default function ExpensesView({
               <button
                 type="submit"
                 disabled={savingExpense}
-                className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-emerald-300/50 bg-emerald-500/30 px-4 py-2.5 text-sm font-extrabold text-white transition-colors hover:bg-emerald-500/40 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-emerald-300/50 bg-emerald-500/30 px-4 py-2 text-sm font-extrabold text-white transition-colors hover:bg-emerald-500/40 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{savingExpense ? 'Saving…' : 'Record Expense'}</span>
@@ -810,8 +810,8 @@ export default function ExpensesView({
           </Glass>
 
           {/* Expense Ledger */}
-          <Glass variant="regular" className="rounded-3xl p-5">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <Glass variant="regular" className="rounded-3xl p-3.5 sm:p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-extrabold tracking-tight text-white">
                   Expense Ledger
@@ -854,7 +854,7 @@ export default function ExpensesView({
                   return (
                     <li
                       key={expense.id}
-                      className="rounded-2xl border border-white/15 bg-white/[0.06] p-3.5"
+                      className="rounded-2xl border border-white/15 bg-white/[0.08] p-3"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
@@ -901,7 +901,7 @@ export default function ExpensesView({
                       </div>
 
                       {isConfirming && (
-                        <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-rose-400/50 bg-rose-950/70 px-3 py-2">
+                        <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-rose-400/50 bg-rose-950/70 px-3 py-2">
                           <span className="text-xs font-bold text-rose-100">
                             Remove this expense?
                           </span>
@@ -949,13 +949,13 @@ export default function ExpensesView({
       {/* ==================== BUDGETS SUB-TAB ==================== */}
       {subTab === 'budgets' && (
         <>
-          <Glass variant="regular" className="rounded-3xl p-5">
+          <Glass variant="regular" className="rounded-3xl p-3.5 sm:p-4">
             <div className="mb-4 flex items-center gap-2">
               <PiggyBank className="h-5 w-5 shrink-0 text-emerald-300" aria-hidden="true" />
               <h2 className="text-base font-extrabold tracking-tight text-white">Create Budget</h2>
             </div>
 
-            <form onSubmit={(e) => void handleCreateBudget(e)} className="space-y-3.5">
+            <form onSubmit={(e) => void handleCreateBudget(e)} className="space-y-2.5">
               <div>
                 <label
                   htmlFor="budget-name"
@@ -970,7 +970,7 @@ export default function ExpensesView({
                   value={budgetName}
                   onChange={(e) => setBudgetName(e.target.value)}
                   placeholder="e.g., Monthly Dairy Feed, Planting Season Inputs"
-                  className="min-h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3.5 py-2 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
+                  className="min-h-10 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
                 />
               </div>
 
@@ -1037,7 +1037,7 @@ export default function ExpensesView({
                     required
                     value={budgetCategoryId}
                     onChange={(e) => setBudgetCategoryId(e.target.value)}
-                    className="min-h-11 w-full cursor-pointer rounded-xl border border-white/20 bg-slate-900/90 px-3.5 py-2 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
+                    className="min-h-10 w-full cursor-pointer rounded-xl border border-white/20 bg-slate-900/90 px-3 py-1.5 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
                   >
                     <option value="">Choose category…</option>
                     {categories.map((cat) => (
@@ -1062,7 +1062,7 @@ export default function ExpensesView({
                     required
                     value={budgetActivityId}
                     onChange={(e) => setBudgetActivityId(e.target.value)}
-                    className="min-h-11 w-full cursor-pointer rounded-xl border border-white/20 bg-slate-900/90 px-3.5 py-2 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
+                    className="min-h-10 w-full cursor-pointer rounded-xl border border-white/20 bg-slate-900/90 px-3 py-1.5 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
                   >
                     <option value="">Choose activity…</option>
                     {groupedActivities.map((group) => (
@@ -1078,7 +1078,7 @@ export default function ExpensesView({
                 </div>
               )}
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <div>
                   <label
                     htmlFor="budget-start"
@@ -1092,7 +1092,7 @@ export default function ExpensesView({
                     required
                     value={budgetStartDate}
                     onChange={(e) => setBudgetStartDate(e.target.value)}
-                    className="min-h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3.5 py-2 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
+                    className="min-h-10 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
                   />
                 </div>
                 <div>
@@ -1108,12 +1108,12 @@ export default function ExpensesView({
                     required
                     value={budgetEndDate}
                     onChange={(e) => setBudgetEndDate(e.target.value)}
-                    className="min-h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3.5 py-2 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
+                    className="min-h-10 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <div>
                   <label
                     htmlFor="budget-limit"
@@ -1130,7 +1130,7 @@ export default function ExpensesView({
                     value={budgetLimit}
                     onChange={(e) => setBudgetLimit(e.target.value)}
                     placeholder="e.g., 500000"
-                    className="min-h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3.5 py-2 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
+                    className="min-h-10 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
                   />
                 </div>
                 <div>
@@ -1149,7 +1149,7 @@ export default function ExpensesView({
                     required
                     value={budgetThreshold}
                     onChange={(e) => setBudgetThreshold(e.target.value)}
-                    className="min-h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3.5 py-2 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
+                    className="min-h-10 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
                   />
                 </div>
               </div>
@@ -1157,7 +1157,7 @@ export default function ExpensesView({
               <button
                 type="submit"
                 disabled={savingBudget}
-                className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-emerald-300/50 bg-emerald-500/30 px-4 py-2.5 text-sm font-extrabold text-white transition-colors hover:bg-emerald-500/40 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-emerald-300/50 bg-emerald-500/30 px-4 py-2 text-sm font-extrabold text-white transition-colors hover:bg-emerald-500/40 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{savingBudget ? 'Creating…' : 'Create Budget'}</span>
@@ -1166,8 +1166,8 @@ export default function ExpensesView({
           </Glass>
 
           {/* Budgets Progress List */}
-          <Glass variant="regular" className="rounded-3xl p-5">
-            <div className="mb-4 flex items-center justify-between gap-2">
+          <Glass variant="regular" className="rounded-3xl p-3.5 sm:p-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
               <h2 className="text-base font-extrabold tracking-tight text-white">
                 Budget Tracking
               </h2>
@@ -1202,7 +1202,7 @@ export default function ExpensesView({
                   const diff = budget.limit_amount - status.spent;
 
                   return (
-                    <li key={budget.id} className={`rounded-2xl border p-4 ${cardBorder}`}>
+                    <li key={budget.id} className={`rounded-2xl border p-3 ${cardBorder}`}>
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
@@ -1246,7 +1246,7 @@ export default function ExpensesView({
                       </div>
 
                       {/* Live Progress Bar */}
-                      <div className="mt-3">
+                      <div className="mt-2.5">
                         <progress
                           aria-label={`${budget.name} spend progress`}
                           value={barWidth}
@@ -1280,7 +1280,7 @@ export default function ExpensesView({
                       </div>
 
                       {isConfirming && (
-                        <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-rose-400/50 bg-rose-950/70 px-3 py-2">
+                        <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-rose-400/50 bg-rose-950/70 px-3 py-2">
                           <span className="text-xs font-bold text-rose-100">
                             Delete this budget? Logged expenses remain intact.
                           </span>
@@ -1328,8 +1328,8 @@ export default function ExpensesView({
       {/* ==================== LOSSES SUB-TAB ==================== */}
       {subTab === 'losses' && (
         <>
-          <Glass variant="regular" className="rounded-3xl p-5">
-            <div className="mb-4 flex items-center justify-between gap-2">
+          <Glass variant="regular" className="rounded-3xl p-3.5 sm:p-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <ShieldAlert className="h-5 w-5 shrink-0 text-amber-300" aria-hidden="true" />
                 <h2 className="text-base font-extrabold tracking-tight text-white">
@@ -1358,8 +1358,8 @@ export default function ExpensesView({
               ))}
             </div>
 
-            <form onSubmit={(e) => void handleRecordLoss(e)} className="space-y-3.5">
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <form onSubmit={(e) => void handleRecordLoss(e)} className="space-y-2.5">
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                 <div>
                   <label
                     htmlFor="loss-reason"
@@ -1374,7 +1374,7 @@ export default function ExpensesView({
                     value={lossReason}
                     onChange={(e) => setLossReason(e.target.value)}
                     placeholder="e.g., Spoiled milk, 2 chicks lost"
-                    className="min-h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3.5 py-2 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
+                    className="min-h-10 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
                   />
                 </div>
 
@@ -1391,7 +1391,7 @@ export default function ExpensesView({
                     required
                     value={lossDate}
                     onChange={(e) => setLossDate(e.target.value)}
-                    className="min-h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3.5 py-2 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
+                    className="min-h-10 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
                   />
                 </div>
 
@@ -1406,7 +1406,7 @@ export default function ExpensesView({
                     id="loss-activity"
                     value={lossActivityId}
                     onChange={(e) => setLossActivityId(e.target.value)}
-                    className="min-h-11 w-full cursor-pointer rounded-xl border border-white/20 bg-slate-900/90 px-3.5 py-2 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
+                    className="min-h-10 w-full cursor-pointer rounded-xl border border-white/20 bg-slate-900/90 px-3 py-1.5 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
                   >
                     <option value="">General / Whole Farm</option>
                     {groupedActivities.map((group) => (
@@ -1437,7 +1437,7 @@ export default function ExpensesView({
                       value={lossQuantity}
                       onChange={(e) => setLossQuantity(e.target.value)}
                       placeholder="Optional"
-                      className="min-h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-2 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
+                      className="min-h-10 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
                     />
                   </div>
                   <div>
@@ -1456,7 +1456,7 @@ export default function ExpensesView({
                       value={lossEstimatedValue}
                       onChange={(e) => setLossEstimatedValue(e.target.value)}
                       placeholder="0"
-                      className="min-h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-2 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
+                      className="min-h-10 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
                     />
                   </div>
                 </div>
@@ -1475,14 +1475,14 @@ export default function ExpensesView({
                   value={lossNotes}
                   onChange={(e) => setLossNotes(e.target.value)}
                   placeholder="Cause, corrective action taken…"
-                  className="min-h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3.5 py-2 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
+                  className="min-h-10 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={savingLoss}
-                className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-amber-300/50 bg-amber-500/25 px-4 py-2.5 text-sm font-extrabold text-amber-50 transition-colors hover:bg-amber-500/35 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex min-h-11 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-amber-300/50 bg-amber-500/25 px-4 py-2 text-sm font-extrabold text-amber-50 transition-colors hover:bg-amber-500/35 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{savingLoss ? 'Recording…' : 'Log Loss'}</span>
@@ -1490,8 +1490,8 @@ export default function ExpensesView({
             </form>
           </Glass>
 
-          <Glass variant="regular" className="rounded-3xl p-5">
-            <div className="mb-4 flex items-center justify-between gap-2">
+          <Glass variant="regular" className="rounded-3xl p-3.5 sm:p-4">
+            <div className="mb-3 flex items-center justify-between gap-2">
               <div>
                 <h2 className="text-base font-extrabold tracking-tight text-white">Loss History</h2>
                 <p className="text-xs font-semibold text-slate-300/80">
@@ -1517,7 +1517,7 @@ export default function ExpensesView({
                   return (
                     <li
                       key={loss.id}
-                      className="rounded-2xl border border-white/15 bg-white/[0.06] p-3.5"
+                      className="rounded-2xl border border-white/15 bg-white/[0.08] p-3"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
@@ -1562,7 +1562,7 @@ export default function ExpensesView({
                       </div>
 
                       {isConfirming && (
-                        <div className="mt-3 flex items-center justify-between gap-2 rounded-xl border border-rose-400/50 bg-rose-950/70 px-3 py-2">
+                        <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-rose-400/50 bg-rose-950/70 px-3 py-2">
                           <span className="text-xs font-bold text-rose-100">
                             Remove this loss record?
                           </span>

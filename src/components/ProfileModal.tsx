@@ -1,6 +1,7 @@
+import { Capacitor } from '@capacitor/core';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Glass } from 'glisse';
-import { Check, Plus, Trash2, User, X } from 'lucide-react';
+import { Check, Cloud, Plus, Trash2, User, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useBackOverlay } from '../hooks/useBackstack';
 import { applyOtaUpdate, useOtaState } from '../lib/otaUpdater';
@@ -24,6 +25,7 @@ export interface ProfileModalProps {
   fallbackFarmName: string;
   profile: Profile | undefined;
   initialSection?: 'profile' | 'categories';
+  syncNote: string;
 }
 
 export function ProfileModal(props: ProfileModalProps) {
@@ -41,8 +43,11 @@ function ProfileModalContent({
   fallbackFarmName,
   profile,
   initialSection = 'profile',
+  syncNote,
 }: ProfileModalProps) {
   useBackOverlay(true, onClose);
+  const isNative = Capacitor.isNativePlatform();
+  const safeTop = isNative ? 'max(env(safe-area-inset-top, 0px), 2.5rem)' : undefined;
   const ota = useOtaState();
   const [farmName, setFarmName] = useState(profile?.farm_name || fallbackFarmName);
   const [fullName, setFullName] = useState(profile?.full_name ?? fallbackFullName ?? '');
@@ -202,6 +207,7 @@ function ProfileModalContent({
   return (
     <div
       className="fixed inset-0 z-40 flex items-end justify-center bg-slate-950/75 p-3 sm:items-center sm:p-4"
+      style={{ paddingTop: safeTop }}
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
@@ -243,7 +249,12 @@ function ProfileModalContent({
           </button>
         </div>
 
-        <div className="mt-5 flex-1 space-y-6 overflow-y-auto pb-1">
+        <div className="mt-3 flex items-center gap-2 rounded-2xl border border-white/15 bg-white/[0.06] px-3 py-2 text-[11px] font-semibold text-slate-200/90">
+          <Cloud className="h-3.5 w-3.5 shrink-0 text-emerald-300" aria-hidden="true" />
+          <span className="truncate">{syncNote}</span>
+        </div>
+
+        <div className="mt-4 flex-1 space-y-6 overflow-y-auto pb-1">
           {ota.status === 'downloading' || ota.status === 'ready' || ota.status === 'updating' ? (
             <div
               role="status"

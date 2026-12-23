@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import { Glass } from 'glisse';
 import { WifiOff } from 'lucide-react';
 import { useState } from 'react';
@@ -8,6 +9,8 @@ export function LoginScreen() {
   const { signInWithGoogle } = useAuth();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const isNative = Capacitor.isNativePlatform();
+  const safeTop = isNative ? 'max(env(safe-area-inset-top, 0px), 2.5rem)' : undefined;
 
   const handleGoogleSignIn = async () => {
     setError(null);
@@ -29,17 +32,18 @@ export function LoginScreen() {
     <main
       data-theme="dark"
       className="relative flex min-h-svh flex-col items-center justify-center px-4 py-8 text-slate-50"
+      style={{ paddingTop: safeTop }}
     >
       <img
         data-glisse-backdrop=""
-        src="/bg-login.avif"
+        src="/bg-default.jpg"
         alt=""
         aria-hidden="true"
         className="fixed inset-0 -z-20 h-full w-full object-cover object-center"
       />
       <div
         aria-hidden="true"
-        className="fixed inset-0 -z-10 bg-gradient-to-b from-slate-950/55 via-emerald-950/45 to-slate-950/80"
+        className="fixed inset-0 -z-10 bg-gradient-to-b from-slate-950/65 via-emerald-950/55 to-slate-950/75"
       />
 
       <Glass variant="regular" className="w-full max-w-md rounded-3xl p-6 sm:p-8">
