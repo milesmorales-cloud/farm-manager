@@ -9,6 +9,7 @@ import {
 import { syncAll } from './sync';
 
 export const DEFAULT_CURRENCY = 'TZS';
+export const APP_BACKGROUND_IMAGE = '/bg-default.jpg';
 
 export interface UpdateProfileInput {
   full_name: string | null;

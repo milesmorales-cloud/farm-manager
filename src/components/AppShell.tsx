@@ -14,6 +14,7 @@ import {
 import type { ReactNode } from 'react';
 import type { SyncStatus } from '../lib/sync';
 import { SyncStatusBadge } from './SyncStatusBadge';
+import { APP_BACKGROUND_IMAGE } from '../lib/farmActions';
 
 export type AppTab = 'dashboard' | 'sales' | 'debtors' | 'expenses' | 'reminders';
 
@@ -74,7 +75,7 @@ export function AppShell({
     >
       <img
         data-glisse-backdrop=""
-        src="/bg-default.jpg"
+        src={APP_BACKGROUND_IMAGE}
         alt=""
         aria-hidden="true"
         className="fixed inset-0 -z-20 h-full w-full object-cover object-center"

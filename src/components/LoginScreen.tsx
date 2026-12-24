@@ -4,6 +4,7 @@ import { WifiOff } from 'lucide-react';
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { FarmIcon } from '../lib/icons';
+import { APP_BACKGROUND_IMAGE } from '../lib/farmActions';
 
 export function LoginScreen() {
   const { signInWithGoogle } = useAuth();
@@ -36,7 +37,7 @@ export function LoginScreen() {
     >
       <img
         data-glisse-backdrop=""
-        src="/bg-default.jpg"
+        src={APP_BACKGROUND_IMAGE}
         alt=""
         aria-hidden="true"
         className="fixed inset-0 -z-20 h-full w-full object-cover object-center"

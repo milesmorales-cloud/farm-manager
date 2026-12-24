@@ -14,10 +14,12 @@ import SalesView from './components/SalesView';
 import { AuthProvider, useAuth, type AuthUser } from './context/AuthContext';
 import { useBackstack } from './hooks/useBackstack';
 import { db } from './lib/db';
-import { DEFAULT_CURRENCY, formatCurrencyAmount } from './lib/farmActions';
+import { APP_BACKGROUND_IMAGE, DEFAULT_CURRENCY, formatCurrencyAmount } from './lib/farmActions';
 import { FarmIcon } from './lib/icons';
 import { evaluateBudgetStatus } from './lib/opsActions';
 import { useSync } from './lib/sync';
+import { applyOtaUpdate, useOtaState } from './lib/otaUpdater';
+import { Capacitor } from '@capacitor/core';
 
 function formatSyncTimestamp(iso: string | null): string {
   if (!iso) {
@@ -53,6 +55,7 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
   );
   const [exportModalOpen, setExportModalOpen] = useState(false);
   const { status, pendingCount, lastSyncedAt, triggerSync, error } = useSync(user.id, user);
+  const { status: otaStatus, version } = useOtaState();
 
   const profile = useLiveQuery(() => db.profiles.get(user.id), [user.id]);
 
@@ -327,6 +330,23 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
       onSignOut={() => void signOut()}
       isOfflineSession={isOfflineSession}
     >
+      {otaStatus === 'ready' && version && (
+        <Glass
+          variant="regular"
+          className="rounded-md bg-emerald-600/90 px-4 py-2.5 text-sm font-medium text-emerald-100 shadow-sm"
+        >
+          <div className="flex items-center gap-3">
+            <span className="font-medium">Update v{version} ready — Restart</span>
+            <button
+              onClick={() => applyOtaUpdate()}
+              className="ml-2 hover:opacity-80 transition-opacity"
+              aria-label="Apply update"
+            >
+              Restart
+            </button>
+          </div>
+        </Glass>
+      )}
       {activeTab === 'dashboard' ? (
         selectedCategory ? (
           <CategoryManager
@@ -561,9 +581,9 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
           </>
         )
       ) : activeTab === 'sales' ? (
-        <SalesView userId={user.id} />
+        <SalesView userId={user.id} currency={currency} />
       ) : activeTab === 'debtors' ? (
-        <DebtorsView userId={user.id} />
+        <DebtorsView userId={user.id} currency={currency} />
       ) : activeTab === 'expenses' ? (
         <ExpensesView userId={user.id} currency={currency} />
       ) : (
@@ -606,16 +626,18 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
 
 function AppContent() {
   const { user, loading } = useAuth();
+  const isNative = Capacitor.isNativePlatform();
 
   if (loading) {
     return (
       <main
         data-theme="dark"
         className="relative flex min-h-svh flex-col items-center justify-center px-4 text-slate-50"
+        style={{ paddingTop: isNative ? 'max(env(safe-area-inset-top, 0px), 2.5rem)' : undefined }}
       >
         <img
           data-glisse-backdrop=""
-          src="/bg-default.jpg"
+          src={APP_BACKGROUND_IMAGE}
           alt=""
           aria-hidden="true"
           className="fixed inset-0 -z-20 h-full w-full object-cover object-center"

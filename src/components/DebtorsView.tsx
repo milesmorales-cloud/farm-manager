@@ -18,11 +18,11 @@ import { formatCurrencyAmount } from '../lib/farmActions';
 
 interface DebtorsViewProps {
   userId: string;
+  currency: string;
 }
 
-export default function DebtorsView({ userId }: DebtorsViewProps) {
+export default function DebtorsView({ userId, currency }: DebtorsViewProps) {
   const today = new Date().toISOString().slice(0, 10);
-  const currency = 'TZS';
 
   const profile = useLiveQuery(() => db.profiles.get(userId), [userId]);
   const customers = useLiveQuery(

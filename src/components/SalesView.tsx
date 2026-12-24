@@ -27,6 +27,7 @@ type PaymentMode = 'paid' | 'credit' | 'partial';
 
 interface SalesViewProps {
   userId: string;
+  currency: string;
 }
 
 function weekStart(iso: string): string {
@@ -50,7 +51,7 @@ const DATE_FILTERS: ReadonlyArray<'today' | 'week' | 'month' | 'custom'> = [
   'custom',
 ];
 
-export default function SalesView({ userId }: SalesViewProps) {
+export default function SalesView({ userId, currency }: SalesViewProps) {
   const today = new Date().toISOString().slice(0, 10);
 
   const categories = useLiveQuery(
@@ -156,6 +157,7 @@ export default function SalesView({ userId }: SalesViewProps) {
   const [addingDebtor, setAddingDebtor] = useState(false);
   const [saleDate, setSaleDate] = useState(today);
   const [notes, setNotes] = useState('');
+  const [showNotes, setShowNotes] = useState(false);
   const [formError, setFormError] = useState('');
   const [formSuccess, setFormSuccess] = useState('');
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
@@ -318,6 +320,7 @@ export default function SalesView({ userId }: SalesViewProps) {
       setNewDebtorPhone('');
       setAddingDebtor(false);
       setNotes('');
+      setShowNotes(false);
       setFormSuccess('Sale recorded successfully.');
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'Failed to record sale.');
@@ -408,7 +411,7 @@ export default function SalesView({ userId }: SalesViewProps) {
             <h3 className="text-sm font-extrabold tracking-wide text-white uppercase">Quick Sale</h3>
           </div>
           <span className="ml-auto text-xs font-bold text-emerald-200">
-            {formatCurrencyAmount(liveTotal, 'TZS')}
+            {formatCurrencyAmount(liveTotal, currency)}
           </span>
         </div>
 
@@ -452,7 +455,7 @@ export default function SalesView({ userId }: SalesViewProps) {
             </select>
             {selectedProduct && (
               <p className="mt-1.5 text-xs font-semibold text-emerald-200">
-                Unit: {selectedProduct.unit} &middot; preset {formatCurrencyAmount(selectedProduct.default_unit_price, 'TZS')}
+                Unit: {selectedProduct.unit} &middot; preset {formatCurrencyAmount(selectedProduct.default_unit_price, currency)}
               </p>
             )}
           </div>
@@ -492,7 +495,7 @@ export default function SalesView({ userId }: SalesViewProps) {
               Live total
             </p>
             <p className="mt-1.5 text-xl font-extrabold text-white">
-              {formatCurrencyAmount(liveTotal, 'TZS')}
+              {formatCurrencyAmount(liveTotal, currency)}
             </p>
           </div>
         </div>
@@ -535,10 +538,10 @@ export default function SalesView({ userId }: SalesViewProps) {
               disabled={paymentMode !== 'partial'}
               placeholder={
                 paymentMode === 'paid'
-                  ? formatCurrencyAmount(liveTotal, 'TZS')
+                  ? formatCurrencyAmount(liveTotal, currency)
                 : paymentMode === 'credit'
                   ? 'TZS 0'
-                  : formatCurrencyAmount(liveTotal, 'TZS')
+                  : formatCurrencyAmount(liveTotal, currency)
               }
               className={`w-full min-h-10 rounded-xl border border-white/20 bg-white/[0.05] px-3 py-1.5 text-sm font-semibold ${
                 paymentMode === 'partial' ? 'text-slate-100' : 'text-slate-400/60'
@@ -615,29 +618,43 @@ export default function SalesView({ userId }: SalesViewProps) {
           )}
         </div>
 
-        <div className="mt-3 flex items-center justify-between gap-3">
-          <label className="flex items-center gap-2 text-xs font-bold tracking-wide text-slate-200/80 uppercase cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={notes.length > 0}
-              onChange={(e) => setNotes(e.target.checked ? 'Sale notes' : '')}
-              className="rounded border-white/50 text-emerald-500 focus:ring-emerald-400"
-              aria-hidden="true"
+        <div className="mt-3 flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setShowNotes(!showNotes);
+                if (showNotes) setNotes('');
+              }}
+              className="inline-flex min-h-11 items-center gap-2 text-xs font-bold tracking-wide text-slate-200/80 uppercase hover:text-white transition-colors"
+              aria-expanded={showNotes}
+              aria-controls="sale-notes-textarea"
+            >
+              <span className="inline-flex h-5 w-5 items-center justify-center rounded-lg border border-white/20 bg-white/[0.06] text-[10px] text-emerald-300">
+                {showNotes ? '−' : '+'}
+              </span>
+              <span>{showNotes ? 'Hide notes' : 'Add notes'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleRecordSale}
+              disabled={!selectedProduct || quantityNum <= 0 || !saleDate}
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-300/45 bg-emerald-500/20 px-4 py-2 text-xs font-extrabold text-emerald-100 transition-colors hover:bg-emerald-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
+              Record Sale
+            </button>
+          </div>
+          {showNotes && (
+            <textarea
+              id="sale-notes-textarea"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              placeholder="Optional notes or batch details..."
+              rows={2}
+              className="w-full rounded-xl border border-white/20 bg-white/[0.05] p-2.5 text-xs text-slate-100 placeholder-slate-400 focus:border-emerald-300/70 focus:outline-none"
             />
-            <span className="text-slate-300">Add notes</span>
-          </label>
-          {notes.length > 0 && (
-            <span className="text-xs font-semibold text-emerald-200">Notes: {notes}</span>
           )}
-          <button
-            type="button"
-            onClick={handleRecordSale}
-            disabled={!selectedProduct || quantityNum <= 0 || !saleDate}
-            className="min-h-11 cursor-pointer rounded-xl border border-emerald-300/45 bg-emerald-500/20 px-4 py-2 text-xs font-extrabold text-emerald-100 transition-colors hover:bg-emerald-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-            Record Sale
-          </button>
         </div>
       </Glass>
 
@@ -704,19 +721,19 @@ export default function SalesView({ userId }: SalesViewProps) {
           <div className="rounded-xl border border-white/15 bg-white/[0.06] p-3">
             <p className="text-xs font-bold tracking-wide text-slate-200/80 uppercase">Total Sales Value</p>
             <p className="mt-1 text-2xl font-extrabold text-white">
-              {formatCurrencyAmount(totalSalesValue, 'TZS')}
+              {formatCurrencyAmount(totalSalesValue, currency)}
             </p>
           </div>
           <div className="rounded-xl border border-white/15 bg-white/[0.06] p-3">
             <p className="text-xs font-bold tracking-wide text-slate-200/80 uppercase">Available Cash (Collected)</p>
             <p className="mt-1 text-2xl font-extrabold text-emerald-200">
-              {formatCurrencyAmount(collectedCash, 'TZS')}
+              {formatCurrencyAmount(collectedCash, currency)}
             </p>
           </div>
           <div className="rounded-xl border border-white/15 bg-white/[0.06] p-3">
             <p className="text-xs font-bold tracking-wide text-slate-200/80 uppercase">Owed by Debtors</p>
             <p className="mt-1 text-2xl font-extrabold text-rose-200">
-              {formatCurrencyAmount(owedByDebtors, 'TZS')}
+              {formatCurrencyAmount(owedByDebtors, currency)}
             </p>
           </div>
           <div className="rounded-xl border border-white/15 bg-white/[0.06] p-3">
@@ -793,7 +810,7 @@ export default function SalesView({ userId }: SalesViewProps) {
                       </div>
                       <p className="mt-0.5 text-[11px] font-semibold text-white">
                         {sale.quantity} {product?.unit ?? 'units'} &times;
-                        {formatCurrencyAmount(sale.unit_price, 'TZS')}
+                        {formatCurrencyAmount(sale.unit_price, currency)}
                       </p>
                       <p className="text-[11px] font-bold text-slate-400/70">
                         {sale.sale_date}
@@ -802,14 +819,14 @@ export default function SalesView({ userId }: SalesViewProps) {
                     </div>
                     <div className="flex flex-col sm:flex-col items-end sm:items-end gap-1">
                       <p className="text-xs font-extrabold text-white">
-                        {formatCurrencyAmount(sale.total_amount, 'TZS')}
+                        {formatCurrencyAmount(sale.total_amount, currency)}
                       </p>
                       <span className={statusClasses(sale.payment_status)}>
                         {statusLabel(sale.payment_status)}
                       </span>
                       {balance > 0 && sale.payment_status !== 'paid' && (
                         <p className="mt-0.5 text-[10px] font-bold text-rose-200">
-                          Balance {formatCurrencyAmount(balance, 'TZS')}
+                          Balance {formatCurrencyAmount(balance, currency)}
                         </p>
                       )}
                     </div>
