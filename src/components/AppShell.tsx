@@ -64,14 +64,19 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const isNative = Capacitor.isNativePlatform();
-  const safeTop = isNative ? 'max(env(safe-area-inset-top, 0px), 2.5rem)' : undefined;
   const safeBottom = isNative ? 'max(env(safe-area-inset-bottom, 0px), 0.75rem)' : undefined;
+  const headerPaddingTop = isNative
+    ? 'max(env(safe-area-inset-top, 0px), 2.5rem)'
+    : '0.75rem';
+  const mainPaddingTop = isNative
+    ? 'calc(max(env(safe-area-inset-top, 0px), 2.5rem) + 4.75rem)'
+    : '5.5rem';
 
   return (
     <div
       data-theme="dark"
       className="relative min-h-svh text-slate-50"
-      style={{ paddingTop: safeTop, paddingBottom: safeBottom }}
+      style={{ paddingBottom: safeBottom }}
     >
       <img
         data-glisse-backdrop=""
@@ -85,7 +90,10 @@ export function AppShell({
         className="fixed inset-0 -z-10 bg-gradient-to-b from-slate-950/65 via-emerald-950/55 to-slate-950/75"
       />
 
-      <header className="sticky top-0 z-20 px-3 pt-2.5 sm:px-4">
+      <header
+        className="fixed inset-x-0 top-0 z-30 px-3 sm:px-4"
+        style={{ paddingTop: headerPaddingTop }}
+      >
         <Glass
           variant="regular"
           className="mx-auto flex max-w-xl flex-wrap items-center justify-between gap-2 rounded-3xl px-3.5 py-2.5"
@@ -130,7 +138,10 @@ export function AppShell({
         </Glass>
       </header>
 
-      <main className="mx-auto flex w-full max-w-xl flex-col gap-3 px-3 pt-4 pb-28 sm:px-4">
+      <main
+        className="mx-auto flex w-full max-w-xl flex-col gap-3 px-3 pb-28 sm:px-4"
+        style={{ paddingTop: mainPaddingTop }}
+      >
         {isOfflineSession && (
           <div
             role="status"
