@@ -4,7 +4,7 @@ import { Glass } from 'glisse';
 import { Check, Cloud, Plus, Trash2, User, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useBackOverlay } from '../hooks/useBackstack';
-import { applyOtaUpdate, useOtaState } from '../lib/otaUpdater';
+import { applyOtaUpdate, checkForOtaUpdate, useOtaState } from '../lib/otaUpdater';
 import { db, type Profile } from '../lib/db';
 import {
   createCategory,
@@ -49,6 +49,17 @@ function ProfileModalContent({
   const isNative = Capacitor.isNativePlatform();
   const safeTop = isNative ? 'max(env(safe-area-inset-top, 0px), 2.5rem)' : undefined;
   const ota = useOtaState();
+  const [otaChecking, setOtaChecking] = useState(false);
+
+  const handleCheckForUpdates = async () => {
+    if (otaChecking) return;
+    setOtaChecking(true);
+    try {
+      await checkForOtaUpdate(true);
+    } finally {
+      setOtaChecking(false);
+    }
+  };
   const [farmName, setFarmName] = useState(profile?.farm_name || fallbackFarmName);
   const [fullName, setFullName] = useState(profile?.full_name ?? fallbackFullName ?? '');
   const [currency, setCurrency] = useState(profile?.currency || DEFAULT_CURRENCY);
@@ -278,6 +289,59 @@ function ProfileModalContent({
               ) : null}
             </div>
           ) : null}
+          <section aria-labelledby="app-updates-section-title">
+            <h3
+              id="app-updates-section-title"
+              className="text-sm font-extrabold tracking-wide text-emerald-200 uppercase"
+            >
+              App Updates
+            </h3>
+
+            <div className="mt-3 space-y-2.5 rounded-2xl border border-white/15 bg-white/[0.06] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-slate-200">
+                  Installed version:{' '}
+                  <span className="font-extrabold text-white">
+                    {ota.currentVersion ?? 'Not available on this platform'}
+                  </span>
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void handleCheckForUpdates()}
+                  disabled={ota.status === 'checking' || otaChecking}
+                  className="min-h-11 cursor-pointer rounded-xl border border-emerald-300/50 bg-emerald-500/25 px-4 py-2 text-xs font-extrabold text-emerald-50 transition-colors hover:bg-emerald-500/35 disabled:cursor-not-allowed disabled:opacity-55"
+                >
+                  {ota.status === 'checking' || otaChecking
+                    ? 'Checking…'
+                    : 'Check for Updates'}
+                </button>
+              </div>
+
+              {ota.error && (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-red-300/40 bg-red-950/60 px-3 py-2 text-xs font-semibold text-red-100"
+                >
+                  Update check failed: {ota.error}
+                </p>
+              )}
+
+              {ota.status === 'downloading' && (
+                <p className="text-xs font-semibold text-emerald-100">
+                  Downloading update v{ota.version ?? '…'}…
+                </p>
+              )}
+              {ota.status === 'updating' && (
+                <p className="text-xs font-semibold text-emerald-100">Applying update…</p>
+              )}
+              {ota.status === 'ready' && (
+                <p className="text-xs font-semibold text-emerald-100">
+                  Update v{ota.version ?? ''} ready — restart the app to apply it.
+                </p>
+              )}
+            </div>
+          </section>
+
           <section aria-labelledby="owner-profile-section-title">
             <h3
               id="owner-profile-section-title"

@@ -8,6 +8,10 @@ export type OtaStatus = 'idle' | 'checking' | 'downloading' | 'ready' | 'updatin
 export interface OtaState {
   status: OtaStatus;
   version: string | null;
+  /** Human-readable failure detail so the Profile can show why a check failed. */
+  error?: string | null;
+  /** Version currently installed in the bundle, when known. */
+  currentVersion?: string | null;
 }
 
 interface OtaManifest {
@@ -17,8 +21,15 @@ interface OtaManifest {
 
 const MANIFEST_URL = (import.meta.env.VITE_OTA_MANIFEST_URL as string | undefined)?.trim();
 
-let state: OtaState = { status: 'idle', version: null };
+let state: OtaState = {
+  status: 'idle',
+  version: null,
+  error: null,
+  currentVersion: null,
+};
 let pendingBundle: BundleInfo | null = null;
+let lastKnownVersion: string | null = null;
+let lastOtaCheckMs = 0;
 const listeners = new Set<() => void>();
 
 function setState(next: OtaState): void {
@@ -35,54 +46,73 @@ export function useOtaState(): OtaState {
   return useSyncExternalStore(subscribe, () => state);
 }
 
+/** Current OTA snapshot (for testing and non-React consumers). */
+export function getOtaState(): OtaState {
+  return state;
+}
+
 function isManifest(value: unknown): value is OtaManifest {
   if (typeof value !== 'object' || value === null) return false;
   const record = value as Record<string, unknown>;
   return typeof record.version === 'string' && typeof record.url === 'string';
 }
 
-let lastOtaCheckMs = 0;
+/** Reads the version bundled in the native app, or null when unavailable. */
+async function readCurrentVersion(): Promise<string | null> {
+  if (!Capacitor.isNativePlatform()) return null;
+  try {
+    const { bundle, native } = await CapacitorUpdater.current();
+    return bundle.version === 'builtin' ? native : bundle.version;
+  } catch {
+    return null;
+  }
+}
 
-/** Checks the hosted manifest and downloads a newer web bundle. Fails silently. */
-export async function checkForOtaUpdate(): Promise<void> {
-  if (!MANIFEST_URL || !Capacitor.isNativePlatform()) return;
-  if (state.status !== 'idle') return;
+/**
+ * Checks the hosted manifest and downloads a newer web bundle.
+ * Pass `force` to bypass the 15-minute throttle (used by the manual check).
+ * Failures are recorded in `state.error` rather than swallowed.
+ */
+export async function checkForOtaUpdate(force = false): Promise<void> {
+  if (!MANIFEST_URL) return;
+  // Never interrupt an in-flight download or activation
+  if (state.status === 'checking' || state.status === 'downloading' || state.status === 'updating') {
+    return;
+  }
 
   const now = Date.now();
-  // Throttle re-checks to at most once every 15 minutes when app returns to foreground
-  if (now - lastOtaCheckMs < 15 * 60_000) return;
-  lastOtaCheckMs = now;
+  // Auto re-checks are throttled to at most once every 15 minutes
+  if (!force && now - lastOtaCheckMs < 15 * 60_000) return;
+  if (!force) lastOtaCheckMs = now;
 
   try {
     const { connected } = await Network.getStatus();
-    if (!connected) return;
+    if (!connected) throw new Error('network offline');
 
-    setState({ status: 'checking', version: null });
-    // Bypass WebView CORS with CapacitorHttp when running natively
-    let response: unknown;
+    const currentVersion = await readCurrentVersion();
+    lastKnownVersion = currentVersion;
+    setState({ status: 'checking', version: null, error: null, currentVersion });
+
+    // Bypass WebView CORS with CapacitorHttp when running natively. GitHub
+    // Releases serves version.json as application/octet-stream, so the body
+    // arrives as a string and must be parsed explicitly.
+    let manifest: unknown;
     if (Capacitor.isNativePlatform()) {
       const capRes = await CapacitorHttp.get({ url: MANIFEST_URL });
-      response = capRes.data;
+      if (capRes.status < 200 || capRes.status >= 300) {
+        throw new Error(`manifest HTTP ${capRes.status}`);
+      }
+      manifest = typeof capRes.data === 'string' ? JSON.parse(capRes.data) : capRes.data;
     } else {
       const fetchRes = await fetch(MANIFEST_URL, { cache: 'no-store' });
       if (!fetchRes.ok) throw new Error(`manifest ${fetchRes.status}`);
-      response = await fetchRes.json();
+      manifest = await fetchRes.json();
     }
-    let manifest: unknown;
-    if (typeof response === 'object' && !(response as Record<string, unknown>).data) {
-      manifest = response;
-    } else if (typeof response === 'object' && (response as Record<string, unknown>).data) {
-      // CapacitorHttp returns { data: ..., status: ... }
-      manifest = (response as Record<string, unknown>).data;
-    } else {
-      throw new Error('unexpected response format');
-    }
+
     if (!isManifest(manifest)) throw new Error('invalid manifest');
 
-    const { bundle, native } = await CapacitorUpdater.current();
-    const currentVersion = bundle.version === 'builtin' ? native : bundle.version;
     if (manifest.version === currentVersion) {
-      setState({ status: 'idle', version: null });
+      setState({ status: 'idle', version: null, error: null, currentVersion });
       return;
     }
 
@@ -96,9 +126,10 @@ export async function checkForOtaUpdate(): Promise<void> {
       await CapacitorUpdater.next({ id: pendingBundle.id });
     }
     setState({ status: 'ready', version: manifest.version });
-  } catch {
+  } catch (err) {
     pendingBundle = null;
-    setState({ status: 'idle', version: null });
+    const message = err instanceof Error ? err.message : 'Unknown error checking for updates';
+    setState({ status: 'idle', version: null, error: message, currentVersion: lastKnownVersion });
   }
 }
 
