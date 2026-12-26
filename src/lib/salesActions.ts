@@ -210,6 +210,117 @@ export async function recordSale(
   return createdSale;
 }
 
+export interface DebtorSplit {
+  customer_id: string;
+  amount: number;
+}
+
+export interface RecordSplitSaleInput {
+  activity_id: string | null;
+  product_id: string;
+  sale_date: string;
+  total_quantity: number;
+  unit_price: number;
+  notes?: string | null;
+  debtorSplits: DebtorSplit[];
+}
+
+export async function recordSplitSale(
+  userId: string,
+  input: RecordSplitSaleInput,
+): Promise<Sale[]> {
+  const totalQuantity = Number(input.total_quantity);
+  const unitPrice = Number(input.unit_price);
+  if (!Number.isFinite(totalQuantity) || totalQuantity <= 0) {
+    throw new Error('Quantity must be a positive number.');
+  }
+  if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+    throw new Error('Unit price must be a positive number.');
+  }
+  const saleDate = input.sale_date.trim();
+  if (!saleDate) {
+    throw new Error('Sale date is required.');
+  }
+  for (const split of input.debtorSplits) {
+    if (!split.customer_id) {
+      throw new Error('Each debtor split needs a customer.');
+    }
+    if (!Number.isFinite(split.amount) || split.amount <= 0) {
+      throw new Error('Each debtor amount must be greater than zero.');
+    }
+  }
+
+  const grandTotal = Math.round(totalQuantity * unitPrice * 100) / 100;
+  const totalDebt =
+    Math.round(input.debtorSplits.reduce((sum, s) => sum + s.amount, 0) * 100) / 100;
+  if (!(totalDebt > 0)) {
+    throw new Error('Debtor amounts must add up to more than zero.');
+  }
+  if (totalDebt > grandTotal) {
+    throw new Error('Debtor amounts cannot exceed the sale total.');
+  }
+
+  const debtorQtys = input.debtorSplits.map((s) => Number((s.amount / unitPrice).toFixed(2)));
+  const sumDebtorQty = debtorQtys.reduce((sum, q) => sum + q, 0);
+  const cashAmount = Math.round((grandTotal - totalDebt) * 100) / 100;
+  const cashQty = Number((totalQuantity - sumDebtorQty).toFixed(2));
+
+  const now = new Date().toISOString();
+  const created: Sale[] = [];
+
+  await db.transaction('rw', db.products, db.sales, db.sync_queue, async () => {
+    const product = await db.products.get(input.product_id);
+    if (!product || product.deleted_at !== null) {
+      throw new Error('Selected product was not found.');
+    }
+
+    const base = {
+      user_id: userId,
+      category_id: product.category_id,
+      activity_id: input.activity_id,
+      product_id: input.product_id,
+      unit_price: unitPrice,
+      sale_date: saleDate,
+      notes: input.notes?.trim() || null,
+      created_at: now,
+      updated_at: now,
+      deleted_at: null,
+    };
+
+    if (cashAmount > 0 && cashQty > 0) {
+      created.push({
+        ...base,
+        id: crypto.randomUUID(),
+        customer_id: null,
+        quantity: cashQty,
+        total_amount: cashAmount,
+        amount_paid: cashAmount,
+        payment_status: 'paid',
+      });
+    }
+
+    input.debtorSplits.forEach((split, i) => {
+      created.push({
+        ...base,
+        id: crypto.randomUUID(),
+        customer_id: split.customer_id,
+        quantity: debtorQtys[i],
+        total_amount: split.amount,
+        amount_paid: 0,
+        payment_status: 'unpaid',
+      });
+    });
+
+    for (const sale of created) {
+      await db.sales.put(sale);
+      await enqueueSync('sales', sale.id, { ...sale });
+    }
+  });
+
+  triggerBackgroundSync(userId);
+  return created;
+}
+
 export interface ApproveDebtPaymentInput {
   customer_id: string;
   sale_id: string;

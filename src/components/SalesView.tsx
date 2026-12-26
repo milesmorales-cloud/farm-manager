@@ -9,7 +9,6 @@ import {
   Tag,
   Trash2,
   Users,
-  Wallet,
 } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -19,11 +18,22 @@ import {
   createCustomer,
   markSaleFullyPaid,
   recordSale,
+  recordSplitSale,
   softDeleteSale,
 } from '../lib/salesActions';
 import { formatCurrencyAmount } from '../lib/farmActions';
 
 type PaymentMode = 'paid' | 'credit' | 'partial';
+
+interface SplitRow {
+  key: string;
+  customer_id: string;
+  amount: string;
+}
+
+function newSplitRow(): SplitRow {
+  return { key: crypto.randomUUID(), customer_id: '', amount: '' };
+}
 
 interface SalesViewProps {
   userId: string;
@@ -149,12 +159,13 @@ export default function SalesView({ userId, currency }: SalesViewProps) {
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [quantity, setQuantity] = useState('1');
   const [unitPrice, setUnitPrice] = useState('');
-  const [amountPaid, setAmountPaid] = useState('');
-  const [paymentMode, setPaymentMode] = useState<PaymentMode>('paid');
+    const [paymentMode, setPaymentMode] = useState<PaymentMode>('paid');
   const [debtorId, setDebtorId] = useState<string | null>(null);
   const [newDebtorName, setNewDebtorName] = useState('');
   const [newDebtorPhone, setNewDebtorPhone] = useState('');
   const [addingDebtor, setAddingDebtor] = useState(false);
+  const [quickAddError, setQuickAddError] = useState('');
+  const [splitRows, setSplitRows] = useState<SplitRow[]>(() => [newSplitRow()]);
   const [saleDate, setSaleDate] = useState(today);
   const [notes, setNotes] = useState('');
   const [showNotes, setShowNotes] = useState(false);
@@ -177,13 +188,25 @@ export default function SalesView({ userId, currency }: SalesViewProps) {
 
   const quantityNum = Number(quantity) || 0;
   const liveTotal = Math.round(quantityNum * unitPriceNum * 100) / 100;
-  const amountPaidNum = Number(amountPaid) || 0;
-  const effectivePaid =
-    paymentMode === 'paid'
-      ? liveTotal
-      : paymentMode === 'credit'
-        ? 0
-        : amountPaidNum;
+  const effectivePaid = paymentMode === 'paid' ? liveTotal : 0;
+  const splitDebtTotal = useMemo(
+    () =>
+      Math.round(splitRows.reduce((sum, r) => sum + (Number(r.amount) || 0), 0) * 100) / 100,
+    [splitRows],
+  );
+  const splitDebtorCount = splitRows.filter((r) => Number(r.amount) > 0).length;
+  const splitOverLimit = paymentMode === 'partial' && splitDebtTotal > liveTotal;
+  const splitCash = Math.round((liveTotal - splitDebtTotal) * 100) / 100;
+
+  const updateSplitRow = useCallback((key: string, patch: Partial<SplitRow>) => {
+    setSplitRows((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  }, []);
+  const addSplitRow = useCallback(() => {
+    setSplitRows((rows) => [...rows, newSplitRow()]);
+  }, []);
+  const removeSplitRow = useCallback((key: string) => {
+    setSplitRows((rows) => (rows.length > 1 ? rows.filter((r) => r.key !== key) : [newSplitRow()]));
+  }, []);
 
   const groupedProducts = useMemo(() => {
     const map = new Map<
@@ -290,30 +313,56 @@ export default function SalesView({ userId, currency }: SalesViewProps) {
       setFormError('Sale date is required.');
       return;
     }
-    if (effectivePaid < 0) {
-      setFormError('Amount paid must be non-negative.');
+    if (paymentMode === 'credit' && !debtorId) {
+      setFormError('Please select or add a debtor for credit sales.');
       return;
     }
-    if ((paymentMode === 'credit' || paymentMode === 'partial') && !debtorId) {
-      setFormError('Please select or add a debtor for credit/partial sales.');
-      return;
+    const splits = splitRows
+      .filter((r) => r.customer_id || Number(r.amount) > 0)
+      .map((r) => ({ customer_id: r.customer_id, amount: Number(r.amount) || 0 }));
+    if (paymentMode === 'partial') {
+      if (splits.some((r) => !r.customer_id || r.amount <= 0)) {
+        setFormError('Each debtor needs a customer and an amount greater than zero.');
+        return;
+      }
+      if (splits.length === 0) {
+        setFormError('Add at least one debtor with an amount.');
+        return;
+      }
+      if (splitOverLimit) {
+        setFormError('Debtor amounts exceed the sale total.');
+        return;
+      }
     }
 
     try {
-      await recordSale(userId, {
-        activity_id: selectedProduct.activity_id,
-        product_id: selectedProduct.id,
-        customer_id: debtorId ?? undefined,
-        sale_date: saleDate,
-        quantity: quantityNum,
-        unit_price: unitPriceNum,
-        amount_paid: effectivePaid,
-        notes: notes || undefined,
-      });
+      if (paymentMode === 'partial') {
+        await recordSplitSale(userId, {
+          activity_id: selectedProduct.activity_id,
+          product_id: selectedProduct.id,
+          sale_date: saleDate,
+          total_quantity: quantityNum,
+          unit_price: unitPriceNum,
+          notes: notes || undefined,
+          debtorSplits: splits,
+        });
+      } else {
+        await recordSale(userId, {
+          activity_id: selectedProduct.activity_id,
+          product_id: selectedProduct.id,
+          customer_id: paymentMode === 'credit' ? debtorId : undefined,
+          sale_date: saleDate,
+          quantity: quantityNum,
+          unit_price: unitPriceNum,
+          amount_paid: effectivePaid,
+          notes: notes || undefined,
+        });
+      }
       setSelectedProductId(null);
       setQuantity('1');
       setUnitPrice('');
-      setAmountPaid('');
+      setSplitRows([newSplitRow()]);
+      setQuickAddError('');
       setPaymentMode('paid');
       setDebtorId(null);
       setNewDebtorName('');
@@ -335,24 +384,36 @@ export default function SalesView({ userId, currency }: SalesViewProps) {
     debtorId,
     unitPriceNum,
     notes,
+    splitRows,
+    splitOverLimit,
   ]);
 
   const handleCreateQuickDebtor = useCallback(async () => {
     const name = newDebtorName.trim();
     if (!name) {
-      setFormError('Debtor name is required.');
+      setQuickAddError('Debtor name is required.');
       return;
     }
+    setQuickAddError('');
     try {
       const customer = await createCustomer(userId, { name, phone: newDebtorPhone || undefined });
-      setDebtorId(customer.id);
+      if (paymentMode === 'partial') {
+        setSplitRows((rows) => {
+          const empty = rows.find((r) => !r.customer_id);
+          return empty
+            ? rows.map((r) => (r === empty ? { ...r, customer_id: customer.id } : r))
+            : [...rows, { ...newSplitRow(), customer_id: customer.id }];
+        });
+      } else {
+        setDebtorId(customer.id);
+      }
       setNewDebtorName('');
       setNewDebtorPhone('');
       setAddingDebtor(false);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'Failed to add debtor.');
+      setQuickAddError(err instanceof Error ? err.message : 'Failed to add debtor.');
     }
-  }, [userId, newDebtorName, newDebtorPhone]);
+  }, [userId, newDebtorName, newDebtorPhone, paymentMode]);
 
   const handleDeleteSale = useCallback(
     async (id: string) => {
@@ -390,7 +451,7 @@ export default function SalesView({ userId, currency }: SalesViewProps) {
   const modeLabel = (mode: PaymentMode) => {
     if (mode === 'paid') return 'Paid (Cash)';
     if (mode === 'credit') return 'Credit (Debtor)';
-    return 'Partial';
+    return 'Split / Partial';
   };
 
   const modeClasses = (mode: PaymentMode) => {
@@ -400,6 +461,58 @@ export default function SalesView({ userId, currency }: SalesViewProps) {
       'rounded-xl border border-white/15 bg-white/[0.06] text-slate-200/90 hover:bg-white/[0.1]';
     return paymentMode === mode ? active : inactive;
   };
+
+  const debtorOptions = (customers ?? []).map((customer) => (
+    <option key={customer.id} value={customer.id}>
+      {customer.name}
+      {customer.phone ? ` · ${customer.phone}` : ''}
+    </option>
+  ));
+
+  const quickAddBox = addingDebtor ? (
+    <div className="mt-2 grid grid-cols-2 gap-2 rounded-xl border border-white/15 bg-white/[0.04] p-2.5">
+      {quickAddError && (
+        <div role="alert" className="col-span-2 rounded-xl border border-rose-400/55 bg-rose-950/70 px-3 py-2 text-xs font-semibold text-rose-100">
+          {quickAddError}
+        </div>
+      )}
+      <input
+        type="text"
+        value={newDebtorName}
+        onChange={(e) => setNewDebtorName(e.target.value)}
+        placeholder="Name"
+        aria-label="New debtor name"
+        className="min-h-11 rounded-xl border border-white/20 bg-white/[0.05] px-3 py-1.5 text-sm text-slate-100 focus:outline-none focus:border-emerald-300/70"
+      />
+      <input
+        type="tel"
+        value={newDebtorPhone}
+        onChange={(e) => setNewDebtorPhone(e.target.value)}
+        placeholder="Phone (optional)"
+        aria-label="New debtor phone"
+        className="min-h-11 rounded-xl border border-white/20 bg-white/[0.05] px-3 py-1.5 text-sm text-slate-100 focus:outline-none focus:border-emerald-300/70"
+      />
+      <button
+        type="button"
+        onClick={handleCreateQuickDebtor}
+        className="min-h-11 cursor-pointer rounded-xl border border-emerald-300/45 bg-emerald-500/20 px-3 py-2 text-xs font-extrabold text-emerald-100 transition-colors hover:bg-emerald-500/30"
+      >
+        Create Debtor
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setAddingDebtor(false);
+          setNewDebtorName('');
+          setNewDebtorPhone('');
+          setQuickAddError('');
+        }}
+        className="min-h-11 cursor-pointer rounded-xl border border-white/20 bg-white/[0.05] px-3 py-2 text-xs font-bold text-slate-300/70 hover:bg-white/[0.1]"
+      >
+        Cancel
+      </button>
+    </div>
+  ) : null;
 
   return (
     <div className="flex flex-col gap-3">
@@ -500,8 +613,8 @@ export default function SalesView({ userId, currency }: SalesViewProps) {
           </div>
         </div>
 
-        <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <div className="col-span-1 sm:col-span-2">
+        <div className="mt-3 flex flex-col gap-2.5">
+          <div>
             <label className="flex items-center gap-2 text-xs font-bold tracking-wide text-slate-200/80 uppercase mb-1.5">
               <CreditCard className="h-3 w-3 shrink-0 text-emerald-300/70" aria-hidden="true" />
               Payment Mode
@@ -512,7 +625,8 @@ export default function SalesView({ userId, currency }: SalesViewProps) {
                   key={mode}
                   type="button"
                   onClick={() => setPaymentMode(mode)}
-                  className={`flex-1 min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-colors ${modeClasses(mode)}`}
+                  aria-pressed={paymentMode === mode}
+                  className={`flex-1 min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border px-2 py-2 text-xs font-bold transition-colors ${modeClasses(mode)}`}
                 >
                   {modeLabel(mode)}
                 </button>
@@ -520,40 +634,8 @@ export default function SalesView({ userId, currency }: SalesViewProps) {
             </div>
           </div>
 
-          <div className="col-span-1 sm:col-span-2">
-            <label className="flex items-center gap-2 text-xs font-bold tracking-wide text-slate-200/80 uppercase mb-1.5">
-              <Wallet className="h-3 w-3 shrink-0 text-emerald-300/70" aria-hidden="true" />
-              Amount Collected
-            </label>
-            <input
-              type="number"
-              min="0"
-              step="0.01"
-              value={
-                paymentMode === 'paid' || paymentMode === 'credit'
-                  ? ''
-                  : amountPaid
-              }
-              onChange={(e) => setAmountPaid(e.target.value)}
-              disabled={paymentMode !== 'partial'}
-              placeholder={
-                paymentMode === 'paid'
-                  ? formatCurrencyAmount(liveTotal, currency)
-                : paymentMode === 'credit'
-                  ? 'TZS 0'
-                  : formatCurrencyAmount(liveTotal, currency)
-              }
-              className={`w-full min-h-10 rounded-xl border border-white/20 bg-white/[0.05] px-3 py-1.5 text-sm font-semibold ${
-                paymentMode === 'partial' ? 'text-slate-100' : 'text-slate-400/60'
-              } focus:outline-none focus:border-emerald-300/70 ${paymentMode !== 'partial' ? 'cursor-not-allowed' : ''}`}
-            />
-            <p className="mt-1 text-[10px] font-bold text-slate-400/70 uppercase">
-              {paymentMode === 'paid' ? 'Auto: full amount' : paymentMode === 'credit' ? 'No payment collected' : 'Enter partial amount'}
-            </p>
-          </div>
-
-          {(paymentMode === 'credit' || paymentMode === 'partial') && (
-            <div className="col-span-1 sm:col-span-2">
+          {paymentMode === 'credit' && (
+            <div>
               <label className="flex items-center gap-2 text-xs font-bold tracking-wide text-slate-200/80 uppercase mb-1.5">
                 <Users className="h-3 w-3 shrink-0 text-emerald-300/70" aria-hidden="true" />
                 Debtor
@@ -561,65 +643,119 @@ export default function SalesView({ userId, currency }: SalesViewProps) {
               <select
                 value={debtorId ?? ''}
                 onChange={(e) => setDebtorId(e.target.value || null)}
+                aria-label="Debtor"
                 className="w-full min-h-11 cursor-pointer rounded-xl border border-white/20 bg-white/[0.05] px-3 py-2 text-sm font-semibold text-slate-100 focus:outline-none focus:border-emerald-300/70"
               >
                 <option value="">Select debtor</option>
-                {(customers ?? []).map((customer) => (
-                  <option key={customer.id} value={customer.id}>
-                    {customer.name}{customer.phone ? ` &middot; ${customer.phone}` : ''}
-                  </option>
-                ))}
+                {debtorOptions}
               </select>
-              <button
-                type="button"
-                onClick={() => setAddingDebtor(true)}
-                className="mt-2 w-full min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-emerald-300/50 bg-emerald-500/10 px-3 py-2 text-xs font-extrabold text-emerald-200 transition-colors hover:bg-emerald-500/20"
+              {!addingDebtor && (
+                <button
+                  type="button"
+                  onClick={() => setAddingDebtor(true)}
+                  className="mt-2 inline-flex w-full min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-emerald-300/50 bg-emerald-500/10 px-3 py-2 text-xs font-extrabold text-emerald-200 transition-colors hover:bg-emerald-500/20"
+                >
+                  <Plus className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  Quick Add Debtor
+                </button>
+              )}
+              {quickAddBox}
+            </div>
+          )}
+
+          {paymentMode === 'partial' && (
+            <div className="flex flex-col gap-2">
+              <label className="flex items-center gap-2 text-xs font-bold tracking-wide text-slate-200/80 uppercase">
+                <Users className="h-3 w-3 shrink-0 text-emerald-300/70" aria-hidden="true" />
+                Debtors
+              </label>
+              {splitRows.map((row, index) => (
+                <div key={row.key} className="flex items-center gap-2">
+                  <select
+                    value={row.customer_id}
+                    onChange={(e) => updateSplitRow(row.key, { customer_id: e.target.value })}
+                    aria-label={`Debtor ${index + 1}`}
+                    className="min-w-0 flex-1 min-h-11 cursor-pointer rounded-xl border border-white/20 bg-white/[0.05] px-3 py-2 text-sm font-semibold text-slate-100 focus:outline-none focus:border-emerald-300/70"
+                  >
+                    <option value="">Select debtor</option>
+                    {debtorOptions}
+                  </select>
+                  <input
+                    type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.01"
+                    value={row.amount}
+                    onChange={(e) => updateSplitRow(row.key, { amount: e.target.value })}
+                    placeholder={`Amount Owed (${currency})`}
+                    aria-label={`Amount owed by debtor ${index + 1}`}
+                    className="w-32 min-h-11 rounded-xl border border-white/20 bg-white/[0.05] px-3 py-2 text-sm font-semibold text-slate-100 focus:outline-none focus:border-emerald-300/70"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => removeSplitRow(row.key)}
+                    aria-label={`Remove debtor ${index + 1}`}
+                    className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-rose-300/40 bg-rose-500/10 text-rose-200 transition-colors hover:bg-rose-500/20"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={addSplitRow}
+                  className="inline-flex flex-1 min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-dashed border-emerald-300/50 bg-emerald-500/10 px-3 py-2 text-xs font-extrabold text-emerald-200 transition-colors hover:bg-emerald-500/20"
+                >
+                  <Plus className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  Add Another Debtor
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAddingDebtor((v) => !v)}
+                  aria-expanded={addingDebtor}
+                  className="inline-flex flex-1 min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/[0.06] px-3 py-2 text-xs font-extrabold text-slate-100 transition-colors hover:bg-white/[0.1]"
+                >
+                  <Plus className="h-3 w-3 shrink-0" aria-hidden="true" />
+                  New Debtor
+                </button>
+              </div>
+              {quickAddBox}
+
+              <div
+                className="rounded-xl border border-white/15 bg-white/[0.05] p-3 text-xs font-semibold text-slate-200"
+                aria-live="polite"
               >
-                <Plus className="h-3 w-3 shrink-0" aria-hidden="true" />
-                + Quick Add Debtor
-              </button>
-              {addingDebtor && (
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    value={newDebtorName}
-                    onChange={(e) => setNewDebtorName(e.target.value)}
-                    placeholder="Name"
-                    className="min-h-10 rounded-xl border border-white/20 bg-white/[0.05] px-3 py-1.5 text-sm text-slate-100 focus:outline-none focus:border-emerald-300/70"
-                  />
-                  <input
-                    type="tel"
-                    value={newDebtorPhone}
-                    onChange={(e) => setNewDebtorPhone(e.target.value)}
-                    placeholder="Phone (optional)"
-                    className="min-h-10 rounded-xl border border-white/20 bg-white/[0.05] px-3 py-1.5 text-sm text-slate-100 focus:outline-none focus:border-emerald-300/70"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleCreateQuickDebtor}
-                    className="col-span-2 min-h-11 cursor-pointer rounded-xl border border-emerald-300/45 bg-emerald-500/20 px-3 py-2 text-xs font-extrabold text-emerald-100 transition-colors hover:bg-emerald-500/30"
-                  >
-                    Create Debtor
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setAddingDebtor(false);
-                      setNewDebtorName('');
-                      setNewDebtorPhone('');
-                    }}
-                    className="col-span-2 min-h-11 cursor-pointer rounded-xl border border-white/20 bg-white/[0.05] px-3 py-2 text-xs font-bold text-slate-300/70 hover:bg-white/[0.1]"
-                  >
-                    Cancel
-                  </button>
+                <div className="flex justify-between gap-2">
+                  <span>Total Sale:</span>
+                  <span className="font-extrabold text-white">
+                    {formatCurrencyAmount(liveTotal, currency)} ({quantityNum} {selectedProduct ? selectedProduct.unit : 'units'})
+                  </span>
+                </div>
+                <div className="mt-1 flex justify-between gap-2">
+                  <span>
+                    Debtors Total ({splitDebtorCount} {splitDebtorCount === 1 ? 'debtor' : 'debtors'}):
+                  </span>
+                  <span className="font-extrabold text-amber-200">
+                    {formatCurrencyAmount(splitDebtTotal, currency)}
+                  </span>
+                </div>
+                <div className="mt-1 flex justify-between gap-2">
+                  <span>Cash Collected (Auto):</span>
+                  <span className="font-extrabold text-emerald-200">
+                    {formatCurrencyAmount(splitOverLimit ? 0 : splitCash, currency)}
+                  </span>
+                </div>
+              </div>
+              {splitOverLimit && (
+                <div role="alert" className="rounded-xl border border-rose-400/55 bg-rose-950/70 px-3.5 py-2 text-xs font-semibold text-rose-100">
+                  Debtor amounts ({formatCurrencyAmount(splitDebtTotal, currency)}) exceed the sale total ({formatCurrencyAmount(liveTotal, currency)}).
                 </div>
               )}
             </div>
           )}
-        </div>
 
-        <div className="mt-3 flex flex-col gap-2.5">
-          <div className="flex items-center justify-between gap-3">
+          <div>
             <button
               type="button"
               onClick={() => {
@@ -635,26 +771,27 @@ export default function SalesView({ userId, currency }: SalesViewProps) {
               </span>
               <span>{showNotes ? 'Hide notes' : 'Add notes'}</span>
             </button>
-            <button
-              type="button"
-              onClick={handleRecordSale}
-              disabled={!selectedProduct || quantityNum <= 0 || !saleDate}
-              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-emerald-300/45 bg-emerald-500/20 px-4 py-2 text-xs font-extrabold text-emerald-100 transition-colors hover:bg-emerald-500/30 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-              Record Sale
-            </button>
+            {showNotes && (
+              <textarea
+                id="sale-notes-textarea"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Optional notes or batch details..."
+                rows={2}
+                className="w-full rounded-xl border border-white/20 bg-white/[0.05] p-2.5 text-xs text-slate-100 placeholder-slate-400 focus:border-emerald-300/70 focus:outline-none"
+              />
+            )}
           </div>
-          {showNotes && (
-            <textarea
-              id="sale-notes-textarea"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Optional notes or batch details..."
-              rows={2}
-              className="w-full rounded-xl border border-white/20 bg-white/[0.05] p-2.5 text-xs text-slate-100 placeholder-slate-400 focus:border-emerald-300/70 focus:outline-none"
-            />
-          )}
+
+          <button
+            type="button"
+            onClick={handleRecordSale}
+            disabled={!selectedProduct || quantityNum <= 0 || !saleDate || splitOverLimit}
+            className="inline-flex w-full min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-emerald-300/60 bg-emerald-500 px-4 py-3 text-sm font-extrabold text-emerald-950 transition-colors hover:bg-emerald-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <Plus className="h-5 w-5 shrink-0" aria-hidden="true" />
+            Record Sale
+          </button>
         </div>
       </Glass>
 
