@@ -20,6 +20,7 @@ import { evaluateBudgetStatus } from './lib/opsActions';
 import { useSync } from './lib/sync';
 import { applyOtaUpdate, useOtaState } from './lib/otaUpdater';
 import { Capacitor } from '@capacitor/core';
+import { LocalNotifications } from '@capacitor/local-notifications';
 
 function formatSyncTimestamp(iso: string | null): string {
   if (!iso) {
@@ -262,6 +263,22 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
       activeCount: activeBudgets.length,
     };
   }, [dashboardBudgets, dashboardExpenses, activityCategoryMap, todayIso, thisMonthStart]);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return undefined;
+    let cancelled = false;
+    let handle: { remove: () => Promise<void> } | null = null;
+    void LocalNotifications.addListener('localNotificationActionPerformed', () => {
+      setActiveTab('reminders');
+    }).then((h) => {
+      if (cancelled) void h.remove();
+      else handle = h;
+    });
+    return () => {
+      cancelled = true;
+      if (handle) void handle.remove();
+    };
+  }, []);
 
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
   useEffect(() => {

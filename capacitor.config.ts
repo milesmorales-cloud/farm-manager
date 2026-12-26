@@ -10,6 +10,10 @@ const config: CapacitorConfig = {
   plugins: {
     CapacitorUpdater: {
       autoUpdate: false
+    },
+    LocalNotifications: {
+      smallIcon: 'ic_stat_farm',
+      iconColor: '#10B981'
     }
   }
 };

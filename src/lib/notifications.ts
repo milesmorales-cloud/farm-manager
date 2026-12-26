@@ -1,6 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import type { Reminder } from './db';
+import { db, type Reminder } from './db';
 
 export function isNativePlatform(): boolean {
   try {
@@ -20,7 +20,55 @@ export function reminderNotificationId(reminderId: string): number {
   return (hash >>> 0) & 0x7fffffff;
 }
 
-const REMINDER_CHANNEL_ID = 'farm_reminders';
+const REMINDER_CHANNEL_ID = 'farm_reminders_v2';
+const NOTIFICATION_SMALL_ICON = 'ic_stat_farm';
+const NOTIFICATION_ICON_COLOR = '#10B981';
+
+type ReminderNotificationSource = Pick<
+  Reminder,
+  'id' | 'title' | 'instructions' | 'reminder_type' | 'due_at' | 'is_completed' | 'deleted_at'
+> &
+  Partial<Pick<Reminder, 'activity_id' | 'recurrence_days'>>;
+
+const TYPE_LABELS: Record<Reminder['reminder_type'], string> = {
+  vaccine: 'Vaccine',
+  medicine: 'Medicine',
+  fertilizer: 'Fertilizer',
+  harvest: 'Harvest',
+  other: 'Farm',
+};
+
+export interface ReminderNotificationContext {
+  activityName?: string | null;
+  categoryName?: string | null;
+}
+
+export function formatReminderNotification(
+  reminder: Pick<Reminder, 'title' | 'instructions' | 'reminder_type'> &
+    Partial<Pick<Reminder, 'recurrence_days'>>,
+  context: ReminderNotificationContext = {},
+): { title: string; body: string; largeBody: string } {
+  const label = TYPE_LABELS[reminder.reminder_type] ?? 'Farm';
+  const instructions = reminder.instructions?.trim() || '';
+  const category = context.categoryName?.trim() || '';
+  const activity = context.activityName?.trim() || '';
+  const scope = [category, activity].filter(Boolean).join(' · ');
+
+  const title = `${label} Reminder: ${reminder.title}`;
+  const preview = [scope, instructions].filter(Boolean).join(' — ');
+  const body = preview || 'Due now — tap to open reminder';
+
+  const lines: string[] = [];
+  if (scope) lines.push(scope);
+  if (instructions) lines.push(`Instructions: ${instructions}`);
+  if (reminder.recurrence_days && reminder.recurrence_days > 0) {
+    lines.push(
+      `Repeats every ${reminder.recurrence_days} ${reminder.recurrence_days === 1 ? 'day' : 'days'}`,
+    );
+  }
+  lines.push('Tap to view details & label photo in Farm Manager');
+  return { title, body, largeBody: lines.join('\n') };
+}
 
 export async function ensureReminderChannel(): Promise<void> {
   if (Capacitor.getPlatform() !== 'android') {
@@ -30,10 +78,24 @@ export async function ensureReminderChannel(): Promise<void> {
     id: REMINDER_CHANNEL_ID,
     name: 'Farm Reminders',
     description: 'Alerts for vaccines, medicines, fertilizer, and harvests',
-    importance: 4,
+    importance: 5,
     visibility: 1,
     vibration: true,
   });
+}
+
+async function loadReminderContext(
+  activityId: string | null | undefined,
+): Promise<ReminderNotificationContext> {
+  if (!activityId) return {};
+  try {
+    const activity = await db.activities.get(activityId);
+    if (!activity) return {};
+    const category = await db.categories.get(activity.category_id);
+    return { activityName: activity.name, categoryName: category?.name };
+  } catch {
+    return {};
+  }
 }
 
 async function buildSchedule(at: Date): Promise<{ at: Date; allowWhileIdle?: boolean }> {
@@ -66,9 +128,13 @@ export async function sendTestNotification(): Promise<{ ok: boolean; error?: str
       notifications: [
         {
           id: 2147483000,
-          title: 'Farm Manager test alert',
-          body: 'Reminders are working.',
+          title: 'Vaccine Reminder: deworm dairy herd',
+          body: 'Livestock · cows — 2ml per kg',
+          largeBody:
+            'Livestock · cows\nInstructions: 2ml per kg\nTap to view details & label photo in Farm Manager',
           channelId: REMINDER_CHANNEL_ID,
+          smallIcon: NOTIFICATION_SMALL_ICON,
+          iconColor: NOTIFICATION_ICON_COLOR,
           schedule: await buildSchedule(at),
         },
       ],
@@ -80,7 +146,7 @@ export async function sendTestNotification(): Promise<{ ok: boolean; error?: str
 }
 
 export async function scheduleReminderNotification(
-  reminder: Pick<Reminder, 'id' | 'title' | 'instructions' | 'reminder_type' | 'due_at' | 'is_completed' | 'deleted_at'>,
+  reminder: ReminderNotificationSource,
 ): Promise<void> {
   if (reminder.is_completed || reminder.deleted_at) {
     return;
@@ -89,8 +155,6 @@ export async function scheduleReminderNotification(
   if (Number.isNaN(dueAt.getTime())) {
     return;
   }
-  const body = reminder.instructions?.trim() || `${reminder.reminder_type} reminder`;
-
   if (!isNativePlatform()) {
     // Web: reminders surface in-app; the Web Notification fallback is handled elsewhere.
     return;
@@ -106,14 +170,20 @@ export async function scheduleReminderNotification(
       return;
     }
     await ensureReminderChannel();
+    const context = await loadReminderContext(reminder.activity_id);
+    const { title, body, largeBody } = formatReminderNotification(reminder, context);
     const schedule = await buildSchedule(dueAt);
     await LocalNotifications.schedule({
       notifications: [
         {
           id: reminderNotificationId(reminder.id),
-          title: reminder.title,
+          title,
           body,
+          largeBody,
           channelId: REMINDER_CHANNEL_ID,
+          smallIcon: NOTIFICATION_SMALL_ICON,
+          iconColor: NOTIFICATION_ICON_COLOR,
+          extra: { reminderId: reminder.id },
           schedule,
         },
       ],
