@@ -24,6 +24,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
+import { sendTestNotification } from '../lib/notifications';
 import { db, type Activity, type Category, type Reminder, type ReminderType } from '../lib/db';
 import {
   attachReminderPhoto,
@@ -263,6 +264,20 @@ export default function RemindersView({ userId }: RemindersViewProps) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
+  const [testFeedback, setTestFeedback] = useState<{ ok: boolean; message: string } | null>(null);
+  const [testing, setTesting] = useState(false);
+
+  async function handleTestAlert() {
+    setTesting(true);
+    const result = await sendTestNotification();
+    setTestFeedback({
+      ok: result.ok,
+      message: result.ok
+        ? 'Test alert scheduled — lock or background the app for 5 seconds'
+        : (result.error ?? 'Could not schedule test alert.'),
+    });
+    setTesting(false);
+  }
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Live clock tick (once per minute) so overdue status stays current
@@ -577,6 +592,27 @@ export default function RemindersView({ userId }: RemindersViewProps) {
             </span>
           )}
         </div>
+
+        {isNative && (
+          <div className="mb-3">
+            <button
+              type="button"
+              disabled={testing}
+              onClick={() => void handleTestAlert()}
+              className="min-h-11 cursor-pointer rounded-xl border border-emerald-300/50 bg-emerald-500/20 px-3 text-xs font-extrabold text-emerald-100 hover:bg-emerald-500/30 focus-visible:ring-2 focus-visible:ring-emerald-300 focus-visible:outline-none disabled:opacity-50"
+            >
+              Test Alert (5s)
+            </button>
+            {testFeedback && (
+              <p
+                role="status"
+                className={`mt-2 text-xs font-semibold ${testFeedback.ok ? 'text-emerald-200' : 'text-rose-200'}`}
+              >
+                {testFeedback.message}
+              </p>
+            )}
+          </div>
+        )}
 
         {formError && (
           <div

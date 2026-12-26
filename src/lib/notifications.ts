@@ -20,6 +20,65 @@ export function reminderNotificationId(reminderId: string): number {
   return (hash >>> 0) & 0x7fffffff;
 }
 
+const REMINDER_CHANNEL_ID = 'farm_reminders';
+
+export async function ensureReminderChannel(): Promise<void> {
+  if (Capacitor.getPlatform() !== 'android') {
+    return;
+  }
+  await LocalNotifications.createChannel({
+    id: REMINDER_CHANNEL_ID,
+    name: 'Farm Reminders',
+    description: 'Alerts for vaccines, medicines, fertilizer, and harvests',
+    importance: 4,
+    visibility: 1,
+    vibration: true,
+  });
+}
+
+async function buildSchedule(at: Date): Promise<{ at: Date; allowWhileIdle?: boolean }> {
+  try {
+    const status = await LocalNotifications.checkExactNotificationSetting();
+    if (status.exact_alarm === 'granted') {
+      return { at, allowWhileIdle: true };
+    }
+  } catch {
+    // Not available on this platform/version: use inexact schedule
+  }
+  return { at };
+}
+
+export async function sendTestNotification(): Promise<{ ok: boolean; error?: string }> {
+  if (!isNativePlatform()) {
+    return { ok: false, error: 'Test alerts are only available in the Android app.' };
+  }
+  try {
+    let granted = (await LocalNotifications.checkPermissions()).display === 'granted';
+    if (!granted) {
+      granted = (await LocalNotifications.requestPermissions()).display === 'granted';
+    }
+    if (!granted) {
+      return { ok: false, error: 'Notification permission denied. Enable it in system settings.' };
+    }
+    await ensureReminderChannel();
+    const at = new Date(Date.now() + 5000);
+    await LocalNotifications.schedule({
+      notifications: [
+        {
+          id: 2147483000,
+          title: 'Farm Manager test alert',
+          body: 'Reminders are working.',
+          channelId: REMINDER_CHANNEL_ID,
+          schedule: await buildSchedule(at),
+        },
+      ],
+    });
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Failed to schedule test alert.' };
+  }
+}
+
 export async function scheduleReminderNotification(
   reminder: Pick<Reminder, 'id' | 'title' | 'instructions' | 'reminder_type' | 'due_at' | 'is_completed' | 'deleted_at'>,
 ): Promise<void> {
@@ -46,13 +105,16 @@ export async function scheduleReminderNotification(
     if (!granted || dueAt.getTime() <= Date.now()) {
       return;
     }
+    await ensureReminderChannel();
+    const schedule = await buildSchedule(dueAt);
     await LocalNotifications.schedule({
       notifications: [
         {
           id: reminderNotificationId(reminder.id),
           title: reminder.title,
           body,
-          schedule: { at: dueAt, allowWhileIdle: true },
+          channelId: REMINDER_CHANNEL_ID,
+          schedule,
         },
       ],
     });
