@@ -17,6 +17,7 @@ export interface OtaState {
 interface OtaManifest {
   version: string;
   url: string;
+  checksum: string;
 }
 
 const MANIFEST_URL = (import.meta.env.VITE_OTA_MANIFEST_URL as string | undefined)?.trim();
@@ -54,7 +55,11 @@ export function getOtaState(): OtaState {
 function isManifest(value: unknown): value is OtaManifest {
   if (typeof value !== 'object' || value === null) return false;
   const record = value as Record<string, unknown>;
-  return typeof record.version === 'string' && typeof record.url === 'string';
+  return (
+    typeof record.version === 'string' && typeof record.url === 'string' &&
+    typeof record.checksum === 'string' &&
+    record.checksum.trim().length > 0
+  );
 }
 
 /** Reads the version bundled in the native app, or null when unavailable. */
@@ -120,6 +125,7 @@ export async function checkForOtaUpdate(force = false): Promise<void> {
     pendingBundle = await CapacitorUpdater.download({
       url: manifest.url,
       version: manifest.version,
+      checksum: manifest.checksum,
     });
     // Immediately schedule the next launch to apply the new bundle automatically
     if (pendingBundle) {

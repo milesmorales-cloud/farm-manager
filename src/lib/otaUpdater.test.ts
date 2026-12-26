@@ -28,7 +28,11 @@ type OtaModule = typeof import('./otaUpdater');
 
 let ota: OtaModule;
 
-const manifest = { version: '1.0.2', url: 'https://example.com/1.0.2.zip' };
+const manifest = {
+  version: '1.0.2',
+  url: 'https://example.com/1.0.2.zip',
+  checksum: 'a'.repeat(64),
+};
 
 function setVersion(version: string): void {
   mocks.current.mockResolvedValue({ bundle: { version } });
@@ -55,6 +59,7 @@ describe('checkForOtaUpdate', () => {
     expect(mocks.download).toHaveBeenCalledWith({
       url: manifest.url,
       version: manifest.version,
+      checksum: manifest.checksum,
     });
   });
 
