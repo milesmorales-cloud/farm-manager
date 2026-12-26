@@ -14,8 +14,16 @@ import {
   X,
 } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
-import { db, type Activity, type Budget, type BudgetPeriodType, type Category } from '../lib/db';
+import {
+  db,
+  type Activity,
+  type Budget,
+  type BudgetPeriodType,
+  type Category,
+  type Product,
+} from '../lib/db';
 import { DEFAULT_CURRENCY, formatCurrencyAmount } from '../lib/farmActions';
+import { calculateLossEstimatedValue } from '../lib/lossValue';
 import {
   createBudget,
   evaluateBudgetStatus,
@@ -113,6 +121,17 @@ export default function ExpensesView({
         .where('user_id')
         .equals(userId)
         .filter((a) => a.deleted_at === null)
+        .toArray(),
+    [userId],
+    [],
+  );
+
+  const products = useLiveQuery(
+    () =>
+      db.products
+        .where('user_id')
+        .equals(userId)
+        .filter((p) => p.deleted_at === null)
         .toArray(),
     [userId],
     [],
@@ -251,6 +270,8 @@ export default function ExpensesView({
   // ---- Loss form state ----
   const [lossReason, setLossReason] = useState('');
   const [lossActivityId, setLossActivityId] = useState('');
+  const [lossProductId, setLossProductId] = useState('');
+  const [lossProductExplicitNone, setLossProductExplicitNone] = useState(false);
   const [lossDate, setLossDate] = useState(today);
   const [lossQuantity, setLossQuantity] = useState('');
   const [lossEstimatedValue, setLossEstimatedValue] = useState('');
@@ -435,6 +456,46 @@ export default function ExpensesView({
     }
   };
 
+  const lossProducts = useMemo(
+    () =>
+      (lossActivityId ? products.filter((p) => p.activity_id === lossActivityId) : products)
+        .slice()
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [products, lossActivityId],
+  );
+  const selectedLossProduct: Product | null =
+    lossProducts.find((p) => p.id === lossProductId) ?? null;
+
+  const applyLossProduct = (product: Product | null, quantity: string) => {
+    setLossProductId(product?.id ?? '');
+    const computed = calculateLossEstimatedValue(quantity, product);
+    if (computed !== null) setLossEstimatedValue(computed);
+  };
+
+  const handleLossActivityChange = (activityId: string) => {
+    setLossActivityId(activityId);
+    const candidates = activityId ? products.filter((p) => p.activity_id === activityId) : products;
+    const current = candidates.find((p) => p.id === lossProductId) ?? null;
+    if (current) return;
+    if (activityId && candidates.length === 1 && !lossProductExplicitNone) {
+      applyLossProduct(candidates[0], lossQuantity);
+    } else {
+      setLossProductId('');
+    }
+  };
+
+  const handleLossProductChange = (productId: string) => {
+    const product = lossProducts.find((p) => p.id === productId) ?? null;
+    setLossProductExplicitNone(product === null);
+    applyLossProduct(product, lossQuantity);
+  };
+
+  const handleLossQuantityChange = (quantity: string) => {
+    setLossQuantity(quantity);
+    const computed = calculateLossEstimatedValue(quantity, selectedLossProduct);
+    if (computed !== null) setLossEstimatedValue(computed);
+  };
+
   const handleRecordLoss = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     clearFeedback();
@@ -468,6 +529,8 @@ export default function ExpensesView({
       });
       setLossReason('');
       setLossQuantity('');
+      setLossProductId('');
+      setLossProductExplicitNone(false);
       setLossEstimatedValue('');
       setLossNotes('');
       setFeedbackSuccess('Loss recorded.');
@@ -1374,7 +1437,7 @@ export default function ExpensesView({
                     value={lossReason}
                     onChange={(e) => setLossReason(e.target.value)}
                     placeholder="e.g., Spoiled milk, 2 chicks lost"
-                    className="min-h-10 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
+                    className="min-h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
                   />
                 </div>
 
@@ -1391,7 +1454,7 @@ export default function ExpensesView({
                     required
                     value={lossDate}
                     onChange={(e) => setLossDate(e.target.value)}
-                    className="min-h-10 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
+                    className="min-h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
                   />
                 </div>
 
@@ -1405,8 +1468,8 @@ export default function ExpensesView({
                   <select
                     id="loss-activity"
                     value={lossActivityId}
-                    onChange={(e) => setLossActivityId(e.target.value)}
-                    className="min-h-10 w-full cursor-pointer rounded-xl border border-white/20 bg-slate-900/90 px-3 py-1.5 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
+                    onChange={(e) => handleLossActivityChange(e.target.value)}
+                    className="min-h-11 w-full cursor-pointer rounded-xl border border-white/20 bg-slate-900/90 px-3 py-1.5 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
                   >
                     <option value="">General / Whole Farm</option>
                     {groupedActivities.map((group) => (
@@ -1417,6 +1480,28 @@ export default function ExpensesView({
                           </option>
                         ))}
                       </optgroup>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="loss-product"
+                    className="mb-1.5 block text-xs font-bold tracking-wide text-slate-200/85 uppercase"
+                  >
+                    Product (Optional)
+                  </label>
+                  <select
+                    id="loss-product"
+                    value={selectedLossProduct?.id ?? ''}
+                    onChange={(e) => handleLossProductChange(e.target.value)}
+                    className="min-h-11 w-full cursor-pointer rounded-xl border border-white/20 bg-slate-900/90 px-3 py-1.5 text-sm font-semibold text-white focus:border-emerald-300/70 focus:outline-none"
+                  >
+                    <option value="">None (enter value manually)</option>
+                    {lossProducts.map((product) => (
+                      <option key={product.id} value={product.id}>
+                        {product.name} ({product.unit}) — {formatCurrencyAmount(product.default_unit_price, currency)}
+                      </option>
                     ))}
                   </select>
                 </div>
@@ -1435,9 +1520,9 @@ export default function ExpensesView({
                       min="0.01"
                       step="0.01"
                       value={lossQuantity}
-                      onChange={(e) => setLossQuantity(e.target.value)}
+                      onChange={(e) => handleLossQuantityChange(e.target.value)}
                       placeholder="Optional"
-                      className="min-h-10 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
+                      className="min-h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
                     />
                   </div>
                   <div>
@@ -1456,10 +1541,17 @@ export default function ExpensesView({
                       value={lossEstimatedValue}
                       onChange={(e) => setLossEstimatedValue(e.target.value)}
                       placeholder="0"
-                      className="min-h-10 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
+                      className="min-h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
                     />
                   </div>
                 </div>
+                {selectedLossProduct && (
+                  <p className="text-xs font-semibold text-emerald-200/90">
+                    {calculateLossEstimatedValue(lossQuantity, selectedLossProduct) !== null
+                      ? `Auto: ${lossQuantity} ${selectedLossProduct.unit} × ${formatCurrencyAmount(selectedLossProduct.default_unit_price, currency)}`
+                      : `Enter quantity (${selectedLossProduct.unit}) to auto-calculate value`}
+                  </p>
+                )}
               </div>
 
               <div>
@@ -1475,7 +1567,7 @@ export default function ExpensesView({
                   value={lossNotes}
                   onChange={(e) => setLossNotes(e.target.value)}
                   placeholder="Cause, corrective action taken…"
-                  className="min-h-10 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
+                  className="min-h-11 w-full rounded-xl border border-white/20 bg-white/[0.06] px-3 py-1.5 text-sm font-semibold text-white placeholder:text-slate-400 focus:border-emerald-300/70 focus:outline-none"
                 />
               </div>
 
