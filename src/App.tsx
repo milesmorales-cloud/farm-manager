@@ -50,7 +50,10 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
   const { isOfflineSession, signOut } = useAuth();
   const [activeTab, setActiveTab] = useState<AppTab>(() => {
     try {
-      return localStorage.getItem('farm_manager_reminder_draft') ? 'reminders' : 'dashboard';
+      const raw = localStorage.getItem('farm_manager_camera_return');
+      localStorage.removeItem('farm_manager_camera_return');
+      const ts = raw ? Number(raw) : NaN;
+      return Number.isFinite(ts) && Date.now() - ts < 2 * 60 * 1000 ? 'reminders' : 'dashboard';
     } catch {
       return 'dashboard';
     }

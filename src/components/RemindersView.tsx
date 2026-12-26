@@ -35,6 +35,23 @@ import {
 } from '../lib/opsActions';
 
 const REMINDER_DRAFT_KEY = 'farm_manager_reminder_draft';
+const CAMERA_RETURN_KEY = 'farm_manager_camera_return';
+
+const markCameraLaunch = () => {
+  try {
+    localStorage.setItem(CAMERA_RETURN_KEY, String(Date.now()));
+  } catch {
+    // best-effort
+  }
+};
+
+const clearCameraFlag = () => {
+  try {
+    localStorage.removeItem(CAMERA_RETURN_KEY);
+  } catch {
+    // best-effort
+  }
+};
 
 interface ReminderDraft {
   title: string;
@@ -417,7 +434,7 @@ export default function RemindersView({ userId }: RemindersViewProps) {
       instructions,
     };
     try {
-      if (title || activityId || recurrenceDays || instructions) {
+      if (title.trim() || instructions.trim() || recurrenceDays.trim()) {
         localStorage.setItem(REMINDER_DRAFT_KEY, JSON.stringify(draft));
       } else {
         localStorage.removeItem(REMINDER_DRAFT_KEY);
@@ -428,6 +445,7 @@ export default function RemindersView({ userId }: RemindersViewProps) {
   }, [title, reminderType, activityId, dueAt, recurrenceDays, instructions]);
 
   const clearDraft = () => {
+    clearCameraFlag();
     try {
       localStorage.removeItem(REMINDER_DRAFT_KEY);
     } catch {
@@ -470,6 +488,7 @@ export default function RemindersView({ userId }: RemindersViewProps) {
   const handlePhotoSelect = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null;
     setPhotoFile(file);
+    clearCameraFlag();
   };
 
   const clearPhoto = () => {
@@ -511,6 +530,7 @@ export default function RemindersView({ userId }: RemindersViewProps) {
         photoFile,
       });
 
+      clearCameraFlag();
       try {
         localStorage.removeItem(REMINDER_DRAFT_KEY);
       } catch {
@@ -829,6 +849,7 @@ export default function RemindersView({ userId }: RemindersViewProps) {
               <div className="grid grid-cols-2 gap-2">
                 <label
                   htmlFor="reminder-photo-input"
+                  onClick={markCameraLaunch}
                   className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-emerald-300/50 bg-emerald-500/10 px-3 py-2.5 text-xs font-extrabold text-emerald-100 transition-colors hover:bg-emerald-500/20"
                 >
                   <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -836,6 +857,7 @@ export default function RemindersView({ userId }: RemindersViewProps) {
                 </label>
                 <label
                   htmlFor="reminder-photo-pick-input"
+                  onClick={markCameraLaunch}
                   className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-emerald-300/50 bg-emerald-500/10 px-3 py-2.5 text-xs font-extrabold text-emerald-100 transition-colors hover:bg-emerald-500/20"
                 >
                   <ImageIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
