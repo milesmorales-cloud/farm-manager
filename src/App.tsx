@@ -47,7 +47,13 @@ function getLocalTodayIso(): string {
 
 function AuthenticatedApp({ user }: { user: AuthUser }) {
   const { isOfflineSession, signOut } = useAuth();
-  const [activeTab, setActiveTab] = useState<AppTab>('dashboard');
+  const [activeTab, setActiveTab] = useState<AppTab>(() => {
+    try {
+      return localStorage.getItem('farm_manager_reminder_draft') ? 'reminders' : 'dashboard';
+    } catch {
+      return 'dashboard';
+    }
+  });
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [profileModalOpen, setProfileModalOpen] = useState(false);
   const [profileModalSection, setProfileModalSection] = useState<'profile' | 'categories'>(

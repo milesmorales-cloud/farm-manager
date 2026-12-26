@@ -26,11 +26,34 @@ import {
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { db, type Activity, type Category, type Reminder, type ReminderType } from '../lib/db';
 import {
+  attachReminderPhoto,
   completeReminder,
   createReminder,
   resolveReminderPhotoUrl,
   softDeleteReminder,
 } from '../lib/opsActions';
+
+const REMINDER_DRAFT_KEY = 'farm_manager_reminder_draft';
+
+interface ReminderDraft {
+  title: string;
+  reminderType: ReminderType;
+  activityId: string;
+  dueAt: string;
+  recurrenceDays: string;
+  instructions: string;
+}
+
+function loadReminderDraft(): Partial<ReminderDraft> | null {
+  try {
+    const raw = localStorage.getItem(REMINDER_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? (parsed as Partial<ReminderDraft>) : null;
+  } catch {
+    return null;
+  }
+}
 
 type ReminderStatusFilter = 'upcoming' | 'overdue' | 'completed';
 
@@ -221,12 +244,20 @@ export default function RemindersView({ userId }: RemindersViewProps) {
   useBackOverlay(lightbox !== null, () => setLightbox(null));
 
   // Create form state
-  const [activityId, setActivityId] = useState('');
-  const [reminderType, setReminderType] = useState<ReminderType>('vaccine');
-  const [title, setTitle] = useState('');
-  const [dueAt, setDueAt] = useState<string>(() => getDefaultDueAtLocal());
-  const [recurrenceDays, setRecurrenceDays] = useState('');
-  const [instructions, setInstructions] = useState('');
+  const [initialDraft] = useState(loadReminderDraft);
+  const [activityId, setActivityId] = useState(initialDraft?.activityId ?? '');
+  const [reminderType, setReminderType] = useState<ReminderType>(
+    initialDraft?.reminderType ?? 'vaccine',
+  );
+  const [title, setTitle] = useState(initialDraft?.title ?? '');
+  const [dueAt, setDueAt] = useState<string>(
+    () => initialDraft?.dueAt || getDefaultDueAtLocal(),
+  );
+  const [recurrenceDays, setRecurrenceDays] = useState(initialDraft?.recurrenceDays ?? '');
+  const [instructions, setInstructions] = useState(initialDraft?.instructions ?? '');
+  const [draftRestored] = useState(initialDraft !== null);
+  const cardPhotoInputRef = useRef<HTMLInputElement | null>(null);
+  const cardPhotoTargetRef = useRef<string | null>(null);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -361,6 +392,66 @@ export default function RemindersView({ userId }: RemindersViewProps) {
       });
   }, [reminders, typeFilter, statusFilter, nowMs]);
 
+  useEffect(() => {
+    const draft: ReminderDraft = {
+      title,
+      reminderType,
+      activityId,
+      dueAt,
+      recurrenceDays,
+      instructions,
+    };
+    try {
+      if (title || activityId || recurrenceDays || instructions) {
+        localStorage.setItem(REMINDER_DRAFT_KEY, JSON.stringify(draft));
+      } else {
+        localStorage.removeItem(REMINDER_DRAFT_KEY);
+      }
+    } catch {
+      // Storage unavailable; draft persistence is best-effort.
+    }
+  }, [title, reminderType, activityId, dueAt, recurrenceDays, instructions]);
+
+  const clearDraft = () => {
+    try {
+      localStorage.removeItem(REMINDER_DRAFT_KEY);
+    } catch {
+      // ignore
+    }
+    setTitle('');
+    setActivityId('');
+    setRecurrenceDays('');
+    setInstructions('');
+    setDueAt(getDefaultDueAtLocal());
+    clearPhoto();
+    setFormError(null);
+  };
+
+  const openCardPhotoPicker = (reminderId: string) => {
+    cardPhotoTargetRef.current = reminderId;
+    cardPhotoInputRef.current?.click();
+  };
+
+  const handleCardPhotoSelect = async (event: ChangeEvent<HTMLInputElement>) => {
+    const input = event.target;
+    const file = input.files?.[0] ?? null;
+    const reminderId = cardPhotoTargetRef.current;
+    cardPhotoTargetRef.current = null;
+    if (!file || !reminderId) return;
+    setFormError(null);
+    setFormSuccess(null);
+    setBusyId(reminderId);
+    try {
+      await attachReminderPhoto(userId, reminderId, file);
+      setFormSuccess('Label photo saved (available offline).');
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Could not save photo.');
+    } finally {
+      input.value = '';
+      setBusyId(null);
+    }
+  };
+
   const handlePhotoSelect = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null;
     setPhotoFile(file);
@@ -405,6 +496,11 @@ export default function RemindersView({ userId }: RemindersViewProps) {
         photoFile,
       });
 
+      try {
+        localStorage.removeItem(REMINDER_DRAFT_KEY);
+      } catch {
+        // ignore
+      }
       setTitle('');
       setRecurrenceDays('');
       setInstructions('');
@@ -663,6 +759,13 @@ export default function RemindersView({ userId }: RemindersViewProps) {
               onChange={handlePhotoSelect}
               className="sr-only"
             />
+            <input
+              id="reminder-photo-pick-input"
+              type="file"
+              accept="image/*"
+              onChange={handlePhotoSelect}
+              className="sr-only"
+            />
 
             {photoPreviewUrl && photoFile ? (
               <div className="flex items-center gap-3 rounded-2xl border border-emerald-300/40 bg-emerald-950/35 p-2.5">
@@ -687,13 +790,22 @@ export default function RemindersView({ userId }: RemindersViewProps) {
                 </button>
               </div>
             ) : (
-              <label
-                htmlFor="reminder-photo-input"
-                className="flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-emerald-300/50 bg-emerald-500/10 px-4 py-2.5 text-xs font-extrabold text-emerald-100 transition-colors hover:bg-emerald-500/20"
-              >
-                <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Take or Pick Dosage Label Photo</span>
-              </label>
+              <div className="grid grid-cols-2 gap-2">
+                <label
+                  htmlFor="reminder-photo-input"
+                  className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-emerald-300/50 bg-emerald-500/10 px-3 py-2.5 text-xs font-extrabold text-emerald-100 transition-colors hover:bg-emerald-500/20"
+                >
+                  <Camera className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Take Photo</span>
+                </label>
+                <label
+                  htmlFor="reminder-photo-pick-input"
+                  className="flex min-h-12 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-emerald-300/50 bg-emerald-500/10 px-3 py-2.5 text-xs font-extrabold text-emerald-100 transition-colors hover:bg-emerald-500/20"
+                >
+                  <ImageIcon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>Choose Photo</span>
+                </label>
+              </div>
             )}
           </div>
 
@@ -705,6 +817,15 @@ export default function RemindersView({ userId }: RemindersViewProps) {
             <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{saving ? 'Saving Reminder…' : 'Save Reminder'}</span>
           </button>
+          {(draftRestored || title || instructions) && (
+            <button
+              type="button"
+              onClick={clearDraft}
+              className="flex min-h-11 w-full cursor-pointer items-center justify-center rounded-2xl border border-white/20 bg-white/[0.08] px-4 py-2 text-xs font-extrabold text-white transition-colors hover:bg-white/[0.15]"
+            >
+              Clear Draft
+            </button>
+          )}
         </form>
       </Glass>
 
@@ -921,6 +1042,17 @@ export default function RemindersView({ userId }: RemindersViewProps) {
                         </button>
                       )}
 
+                      <button
+                        type="button"
+                        disabled={isBusy}
+                        onClick={() => openCardPhotoPicker(reminder.id)}
+                        aria-label={`${reminder.photo_url ? 'Change' : 'Add'} label photo for ${reminder.title}`}
+                        className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/[0.08] px-3.5 py-2 text-xs font-extrabold text-white transition-colors hover:bg-white/[0.15] disabled:opacity-50"
+                      >
+                        <Camera className="h-4 w-4 shrink-0 text-emerald-300" aria-hidden="true" />
+                        <span>{reminder.photo_url ? 'Change Photo' : 'Add Photo'}</span>
+                      </button>
+
                       {hasDetails && (
                         <button
                           type="button"
@@ -1005,6 +1137,16 @@ export default function RemindersView({ userId }: RemindersViewProps) {
           )}
         </div>
       </Glass>
+
+      <input
+        ref={cardPhotoInputRef}
+        type="file"
+        accept="image/*"
+        onChange={(e) => void handleCardPhotoSelect(e)}
+        className="sr-only"
+        aria-label="Choose label photo for reminder"
+        tabIndex={-1}
+      />
 
       {/* Fullscreen Photo Lightbox */}
       {lightbox && (

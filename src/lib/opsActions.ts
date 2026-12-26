@@ -737,6 +737,40 @@ export async function createReminder(
   return createdReminder;
 }
 
+export async function attachReminderPhoto(
+  userId: string,
+  reminderId: string,
+  file: File | Blob,
+): Promise<Reminder> {
+  const compressedBlob = await compressReminderPhoto(file);
+  const storagePath = `${userId}/${reminderId}.jpg`;
+  const now = new Date().toISOString();
+  let updated!: Reminder;
+
+  await db.transaction('rw', db.reminders, db.reminder_photos, db.sync_queue, async () => {
+    const existing = await db.reminders.get(reminderId);
+    if (!existing || existing.deleted_at !== null) {
+      throw new Error('Reminder was not found.');
+    }
+    updated = { ...existing, photo_url: storagePath, updated_at: now };
+    await db.reminders.put(updated);
+    await enqueueSync('reminders', updated.id, { ...updated });
+    await db.reminder_photos.put({
+      reminder_id: reminderId,
+      user_id: userId,
+      storage_path: storagePath,
+      blob: compressedBlob,
+      mime_type: 'image/jpeg',
+      uploaded: false,
+      updated_at: now,
+    });
+  });
+
+  void uploadReminderPhotoNow(reminderId, storagePath, compressedBlob);
+  triggerBackgroundSync(userId);
+  return updated;
+}
+
 export async function completeReminder(
   userId: string,
   id: string,
