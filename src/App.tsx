@@ -11,6 +11,7 @@ import { LoginScreen } from './components/LoginScreen';
 import { ProfileModal } from './components/ProfileModal';
 import RemindersView from './components/RemindersView';
 import SalesView from './components/SalesView';
+import { WeatherStrip } from './components/WeatherStrip';
 import { AuthProvider, useAuth, type AuthUser } from './context/AuthContext';
 import { useBackstack } from './hooks/useBackstack';
 import { db } from './lib/db';
@@ -383,6 +384,7 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
           />
         ) : (
           <>
+            <WeatherStrip />
             <Glass variant="regular" className="rounded-3xl p-3.5 sm:p-4">
               <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2.5">
                 <h2 className="text-lg font-extrabold tracking-tight text-white">
