@@ -1,7 +1,8 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { Glass } from 'glisse';
 import { ChevronRight, FileDown, Plus } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
+import { isSwipeBlockedTarget, resolveTabSwipe } from './lib/tabSwipe';
 import { AppShell, type AppTab } from './components/AppShell';
 import { CategoryManager } from './components/CategoryManager';
 import DebtorsView from './components/DebtorsView';
@@ -354,6 +355,38 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
     }
   };
 
+  const swipeStart = useRef<{ x: number; y: number; t: number } | null>(null);
+  const swipeDisabled = profileModalOpen || exportModalOpen || Boolean(selectedCategory);
+
+  const handleSwipeStart = (e: TouchEvent<HTMLElement>) => {
+    const touch = e.touches[0];
+    if (swipeDisabled || e.touches.length > 1 || !touch || isSwipeBlockedTarget(e.target)) {
+      swipeStart.current = null;
+      return;
+    }
+    swipeStart.current = { x: touch.clientX, y: touch.clientY, t: Date.now() };
+  };
+
+  const handleSwipeEnd = (e: TouchEvent<HTMLElement>) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    const touch = e.changedTouches[0];
+    if (!start || swipeDisabled || !touch) return;
+    const next = resolveTabSwipe({
+      startX: start.x,
+      startY: start.y,
+      endX: touch.clientX,
+      endY: touch.clientY,
+      durationMs: Date.now() - start.t,
+      viewportWidth: window.innerWidth,
+      currentTab: activeTab,
+    });
+    if (next) {
+      handleTabChange(next);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+  };
+
   const openProfileModal = (section: 'profile' | 'categories' = 'profile') => {
     setProfileModalSection(section);
     setProfileModalOpen(true);
@@ -373,6 +406,8 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
       onOpenProfile={() => openProfileModal('profile')}
       onSignOut={() => void signOut()}
       isOfflineSession={isOfflineSession}
+      onTouchStart={handleSwipeStart}
+      onTouchEnd={handleSwipeEnd}
     >
       {otaStatus === 'ready' && version && (
         <Glass

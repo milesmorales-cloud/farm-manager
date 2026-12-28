@@ -11,7 +11,7 @@ import {
   WifiOff,
   type LucideIcon,
 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import type { ReactNode, TouchEventHandler } from 'react';
 import type { SyncStatus } from '../lib/sync';
 import { SyncStatusBadge } from './SyncStatusBadge';
 import { APP_BACKGROUND_IMAGE } from '../lib/farmActions';
@@ -46,6 +46,8 @@ export interface AppShellProps {
   onSignOut: () => void;
   isOfflineSession: boolean;
   children: ReactNode;
+  onTouchStart?: TouchEventHandler<HTMLElement>;
+  onTouchEnd?: TouchEventHandler<HTMLElement>;
 }
 
 export function AppShell({
@@ -62,6 +64,8 @@ export function AppShell({
   onSignOut,
   isOfflineSession,
   children,
+  onTouchStart,
+  onTouchEnd,
 }: AppShellProps) {
   const isNative = Capacitor.isNativePlatform();
   const safeBottom = isNative ? 'max(env(safe-area-inset-bottom, 0px), 0.75rem)' : undefined;
@@ -139,6 +143,8 @@ export function AppShell({
       </header>
 
       <main
+        onTouchStart={onTouchStart}
+        onTouchEnd={onTouchEnd}
         className="mx-auto flex w-full max-w-xl flex-col gap-3 px-3 pb-28 sm:px-4"
         style={{ paddingTop: mainPaddingTop }}
       >
