@@ -505,7 +505,7 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
           </div>
         </Glass>
       )}
-      <div key={activeTab} ref={contentRef} className={`will-change-transform ${enterClass}`}>
+      <div key={activeTab} ref={contentRef} className={`flex flex-col gap-3 will-change-transform ${enterClass}`}>
       {activeTab === 'dashboard' ? (
         selectedCategory ? (
           <CategoryManager
