@@ -8,6 +8,7 @@ import DebtorsView from './components/DebtorsView';
 import ExpensesView from './components/ExpensesView';
 import { ExportModal } from './components/ExportModal';
 import { LoginScreen } from './components/LoginScreen';
+import { ProfitBreakdownCard } from './components/ProfitBreakdownCard';
 import { ProfileModal } from './components/ProfileModal';
 import RemindersView from './components/RemindersView';
 import SalesView from './components/SalesView';
@@ -18,6 +19,7 @@ import { db } from './lib/db';
 import { APP_BACKGROUND_IMAGE, DEFAULT_CURRENCY, formatCurrencyAmount } from './lib/farmActions';
 import { FarmIcon } from './lib/icons';
 import { evaluateBudgetStatus } from './lib/opsActions';
+import { calculateProfitSummary } from './lib/profitMetrics';
 import { useSync } from './lib/sync';
 import { applyOtaUpdate, useOtaState } from './lib/otaUpdater';
 import { Capacitor } from '@capacitor/core';
@@ -206,6 +208,21 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
       return sum + sale.amount_paid + (dashboardPaymentsBySale.get(sale.id) ?? 0);
     }, 0);
   }, [dashboardSales, dashboardPaymentsBySale, thisMonthStart]);
+
+  const netCashThisMonth = useMemo(
+    () =>
+      calculateProfitSummary({
+        sales: dashboardSales ?? [],
+        debtPayments: dashboardPayments ?? [],
+        expenses: dashboardExpenses ?? [],
+        losses: [],
+        activities: [],
+        categories: [],
+        period: 'month',
+        now: new Date(),
+      }).netCash,
+    [dashboardSales, dashboardPayments, dashboardExpenses],
+  );
 
   const totalOwedByDebtors = useMemo(() => {
     return (dashboardSales ?? []).reduce((sum, sale) => {
@@ -425,6 +442,23 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
 
                 <button
                   type="button"
+                  onClick={() => setActiveTab('expenses')}
+                  className="flex min-h-20 cursor-pointer flex-col justify-between rounded-2xl border border-white/15 bg-white/[0.08] p-3 text-left transition-colors hover:border-emerald-300/50 hover:bg-white/[0.12]"
+                >
+                  <p className="text-xs font-bold tracking-wide text-slate-200/80 uppercase">
+                    Net Cash Profit (Month)
+                  </p>
+                  <p
+                    className={`mt-1.5 text-xl font-extrabold sm:text-2xl ${netCashThisMonth >= 0 ? 'text-emerald-200' : 'text-rose-200'}`}
+                  >
+                    {netCashThisMonth < 0 ? '-' : ''}
+                    {formatCurrencyAmount(Math.abs(netCashThisMonth), currency)}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-slate-300/70">Cash collected minus expenses</p>
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setActiveTab('debtors')}
                   className="flex min-h-20 cursor-pointer flex-col justify-between rounded-2xl border border-white/15 bg-white/[0.08] p-3 text-left transition-colors hover:border-rose-300/50 hover:bg-white/[0.12]"
                 >
@@ -521,6 +555,16 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
                 </button>
               </div>
             </Glass>
+
+            <ProfitBreakdownCard
+              userId={user.id}
+              currency={currency}
+              sales={dashboardSales ?? []}
+              debtPayments={dashboardPayments ?? []}
+              expenses={dashboardExpenses ?? []}
+              activities={activities}
+              categories={categories}
+            />
 
             <Glass variant="regular" className="rounded-3xl p-3.5 sm:p-4">
               <div className="flex flex-wrap items-center justify-between gap-2.5">
