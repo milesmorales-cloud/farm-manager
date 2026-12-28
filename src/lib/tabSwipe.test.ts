@@ -86,9 +86,9 @@ describe('drag helpers', () => {
     expect(computeDragOffset(-100, 'reminders')).toBeCloseTo(-15);
   });
 
-  it('computeDragOpacity fades and clamps at 0.55', () => {
+  it('computeDragOpacity stays at or above 0.92', () => {
     expect(computeDragOpacity(0)).toBe(1);
-    expect(computeDragOpacity(55)).toBeCloseTo(0.75, 5);
-    expect(computeDragOpacity(-1000)).toBeCloseTo(0.55);
+    expect(computeDragOpacity(11)).toBeCloseTo(0.95, 5);
+    expect(computeDragOpacity(-1000)).toBeCloseTo(0.92);
   });
 });

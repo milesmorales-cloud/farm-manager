@@ -52,7 +52,7 @@ const DRAG_HORIZONTAL_RATIO = 1.4;
 const DRAG_DAMPING = 0.45;
 const DRAG_RUBBER_BAND = 0.15;
 const DRAG_FADE_DISTANCE_PX = 220;
-const DRAG_MAX_FADE = 0.45;
+const DRAG_MAX_FADE = 0.08;
 
 export type TabDirection = 'left' | 'right';
 

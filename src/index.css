@@ -65,7 +65,7 @@
 
 @keyframes tab-enter-from-right {
   from {
-    opacity: 0.55;
+    opacity: 0.92;
     transform: translate3d(28px, 0, 0);
   }
   to {
@@ -76,7 +76,7 @@
 
 @keyframes tab-enter-from-left {
   from {
-    opacity: 0.55;
+    opacity: 0.92;
     transform: translate3d(-28px, 0, 0);
   }
   to {
@@ -98,4 +98,35 @@
   .tab-enter-from-left {
     animation: none;
   }
+}
+
+/* Uniform dark frosted surface for every <Glass>. Glisse injects its own
+   stylesheet at runtime and mutates --lg-filter / --lg-rim / data-drawn on
+   scroll, which makes Android WebView flip cards between dark and clear.
+   Specificity is doubled and !important pins the result. */
+.lg-glass.lg-glass,
+.lg-glass.lg-glass[data-variant],
+.lg-glass.lg-glass[data-within],
+.lg-glass.lg-glass[data-rim],
+.lg-glass.lg-glass[data-drawn],
+.lg-glass.lg-glass[data-drawn="whole"] {
+  --lg-filter: none;
+  --lg-rim: none;
+  --lg-blur: 14px;
+  background: rgba(15, 23, 28, 0.52) !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  backdrop-filter: blur(14px) !important;
+}
+
+.lg-glass.lg-glass::after,
+.lg-glass.lg-glass > .lg-drawn {
+  display: none !important;
+}
+
+/* Status toast keeps its emerald accent on the same frosted surface. */
+.lg-glass.lg-glass.bg-emerald-600\/90 {
+  background: rgba(5, 150, 105, 0.9) !important;
 }
