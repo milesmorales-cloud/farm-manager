@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { TAB_ORDER, resolveTabSwipe } from './tabSwipe';
+import {
+  TAB_ORDER,
+  computeDragOffset,
+  computeDragOpacity,
+  getTabDirection,
+  isHorizontalDragIntent,
+  isInEdgeZone,
+  resolveTabSwipe,
+} from './tabSwipe';
 import type { AppTab } from '../components/AppShell';
 
 const base = { startY: 300, endY: 305, durationMs: 200, viewportWidth: 400 };
@@ -48,5 +56,39 @@ describe('resolveTabSwipe', () => {
 
   it('exposes the tab order', () => {
     expect(TAB_ORDER).toEqual(['dashboard', 'sales', 'debtors', 'expenses', 'reminders']);
+  });
+});
+
+describe('drag helpers', () => {
+  it('getTabDirection follows tab order', () => {
+    expect(getTabDirection('dashboard', 'sales')).toBe('right');
+    expect(getTabDirection('reminders', 'debtors')).toBe('left');
+    expect(getTabDirection('sales', 'sales')).toBeNull();
+  });
+
+  it('isHorizontalDragIntent needs distance and ratio', () => {
+    expect(isHorizontalDragIntent(13, 0)).toBe(true);
+    expect(isHorizontalDragIntent(12, 0)).toBe(false);
+    expect(isHorizontalDragIntent(30, 25)).toBe(false);
+    expect(isHorizontalDragIntent(-50, 20)).toBe(true);
+  });
+
+  it('isInEdgeZone detects 24px edges', () => {
+    expect(isInEdgeZone(10, 400)).toBe(true);
+    expect(isInEdgeZone(395, 400)).toBe(true);
+    expect(isInEdgeZone(200, 400)).toBe(false);
+  });
+
+  it('computeDragOffset damps and rubber-bands at boundaries', () => {
+    expect(computeDragOffset(-100, 'sales')).toBeCloseTo(-45);
+    expect(computeDragOffset(100, 'sales')).toBeCloseTo(45);
+    expect(computeDragOffset(100, 'dashboard')).toBeCloseTo(15);
+    expect(computeDragOffset(-100, 'reminders')).toBeCloseTo(-15);
+  });
+
+  it('computeDragOpacity fades and clamps at 0.55', () => {
+    expect(computeDragOpacity(0)).toBe(1);
+    expect(computeDragOpacity(55)).toBeCloseTo(0.75, 5);
+    expect(computeDragOpacity(-1000)).toBeCloseTo(0.55);
   });
 });

@@ -62,3 +62,40 @@
     display: none;
   }
 }
+
+@keyframes tab-enter-from-right {
+  from {
+    opacity: 0;
+    transform: translate3d(32px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes tab-enter-from-left {
+  from {
+    opacity: 0;
+    transform: translate3d(-32px, 0, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.tab-enter-from-right {
+  animation: tab-enter-from-right 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.tab-enter-from-left {
+  animation: tab-enter-from-left 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-enter-from-right,
+  .tab-enter-from-left {
+    animation: none;
+  }
+}

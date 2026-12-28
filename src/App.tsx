@@ -2,7 +2,16 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Glass } from 'glisse';
 import { ChevronRight, FileDown, Plus } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
-import { isSwipeBlockedTarget, resolveTabSwipe } from './lib/tabSwipe';
+import {
+  computeDragOffset,
+  computeDragOpacity,
+  getTabDirection,
+  isHorizontalDragIntent,
+  isInEdgeZone,
+  isSwipeBlockedTarget,
+  resolveTabSwipe,
+  type TabDirection,
+} from './lib/tabSwipe';
 import { AppShell, type AppTab } from './components/AppShell';
 import { CategoryManager } from './components/CategoryManager';
 import DebtorsView from './components/DebtorsView';
@@ -356,22 +365,87 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
   };
 
   const swipeStart = useRef<{ x: number; y: number; t: number } | null>(null);
+  const dragging = useRef(false);
+  const contentRef = useRef<HTMLDivElement>(null);
   const swipeDisabled = profileModalOpen || exportModalOpen || Boolean(selectedCategory);
+
+  const [tabTransition, setTabTransition] = useState<{ tab: AppTab; direction: TabDirection | null }>({
+    tab: activeTab,
+    direction: null,
+  });
+  if (tabTransition.tab !== activeTab) {
+    setTabTransition({ tab: activeTab, direction: getTabDirection(tabTransition.tab, activeTab) });
+  }
+  const enterClass =
+    tabTransition.direction === 'right'
+      ? 'tab-enter-from-right'
+      : tabTransition.direction === 'left'
+        ? 'tab-enter-from-left'
+        : '';
+
+  const applyDrag = (offsetPx: number) => {
+    const el = contentRef.current;
+    if (!el) return;
+    el.style.transition = 'none';
+    el.style.transform = `translate3d(${offsetPx}px, 0, 0)`;
+    el.style.opacity = String(computeDragOpacity(offsetPx));
+  };
+
+  const resetDrag = (animated: boolean) => {
+    dragging.current = false;
+    const el = contentRef.current;
+    if (!el) return;
+    el.style.transition = animated
+      ? 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease-out'
+      : 'none';
+    el.style.transform = 'translate3d(0px, 0, 0)';
+    el.style.opacity = '1';
+  };
 
   const handleSwipeStart = (e: TouchEvent<HTMLElement>) => {
     const touch = e.touches[0];
+    dragging.current = false;
     if (swipeDisabled || e.touches.length > 1 || !touch || isSwipeBlockedTarget(e.target)) {
       swipeStart.current = null;
       return;
     }
+    const el = contentRef.current;
+    if (el) el.style.transition = 'none';
     swipeStart.current = { x: touch.clientX, y: touch.clientY, t: Date.now() };
+  };
+
+  const handleSwipeMove = (e: TouchEvent<HTMLElement>) => {
+    const start = swipeStart.current;
+    const touch = e.touches[0];
+    if (!start || !touch || swipeDisabled) return;
+    if (e.touches.length > 1) {
+      swipeStart.current = null;
+      if (dragging.current) resetDrag(true);
+      return;
+    }
+    if (isInEdgeZone(start.x, window.innerWidth)) return;
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    if (!dragging.current) {
+      if (!isHorizontalDragIntent(dx, dy)) return;
+      dragging.current = true;
+    }
+    applyDrag(computeDragOffset(dx, activeTab));
+  };
+
+  const handleSwipeCancel = () => {
+    swipeStart.current = null;
+    if (dragging.current) resetDrag(true);
   };
 
   const handleSwipeEnd = (e: TouchEvent<HTMLElement>) => {
     const start = swipeStart.current;
     swipeStart.current = null;
     const touch = e.changedTouches[0];
-    if (!start || swipeDisabled || !touch) return;
+    if (!start || swipeDisabled || !touch) {
+      if (dragging.current) resetDrag(true);
+      return;
+    }
     const next = resolveTabSwipe({
       startX: start.x,
       startY: start.y,
@@ -382,8 +456,11 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
       currentTab: activeTab,
     });
     if (next) {
+      resetDrag(false);
       handleTabChange(next);
       window.scrollTo({ top: 0, behavior: 'auto' });
+    } else if (dragging.current) {
+      resetDrag(true);
     }
   };
 
@@ -407,7 +484,9 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
       onSignOut={() => void signOut()}
       isOfflineSession={isOfflineSession}
       onTouchStart={handleSwipeStart}
+      onTouchMove={handleSwipeMove}
       onTouchEnd={handleSwipeEnd}
+      onTouchCancel={handleSwipeCancel}
     >
       {otaStatus === 'ready' && version && (
         <Glass
@@ -426,6 +505,7 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
           </div>
         </Glass>
       )}
+      <div key={activeTab} ref={contentRef} className={`will-change-transform ${enterClass}`}>
       {activeTab === 'dashboard' ? (
         selectedCategory ? (
           <CategoryManager
@@ -696,6 +776,7 @@ function AuthenticatedApp({ user }: { user: AuthUser }) {
       ) : (
         <RemindersView userId={user.id} />
       )}
+      </div>
 
       <ProfileModal
         open={profileModalOpen}

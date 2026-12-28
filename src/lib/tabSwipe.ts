@@ -47,6 +47,46 @@ export function resolveTabSwipe({
   return TAB_ORDER[nextIndex];
 }
 
+const DRAG_MIN_PX = 12;
+const DRAG_HORIZONTAL_RATIO = 1.4;
+const DRAG_DAMPING = 0.45;
+const DRAG_RUBBER_BAND = 0.15;
+const DRAG_FADE_DISTANCE_PX = 220;
+const DRAG_MAX_FADE = 0.45;
+
+export type TabDirection = 'left' | 'right';
+
+/** Direction the incoming tab enters from: higher index enters from the right. */
+export function getTabDirection(from: AppTab, to: AppTab): TabDirection | null {
+  const a = TAB_ORDER.indexOf(from);
+  const b = TAB_ORDER.indexOf(to);
+  if (a === -1 || b === -1 || a === b) return null;
+  return b > a ? 'right' : 'left';
+}
+
+/** True once a touch movement is clearly horizontal. */
+export function isHorizontalDragIntent(dx: number, dy: number): boolean {
+  return Math.abs(dx) > DRAG_MIN_PX && Math.abs(dx) > Math.abs(dy) * DRAG_HORIZONTAL_RATIO;
+}
+
+/** True when the touch began inside the Android edge-gesture zone. */
+export function isInEdgeZone(startX: number, viewportWidth: number): boolean {
+  return startX < EDGE_GUARD_PX || startX > viewportWidth - EDGE_GUARD_PX;
+}
+
+/** Damped finger-follow offset; rubber-banded when no tab exists in the drag direction. */
+export function computeDragOffset(dx: number, currentTab: AppTab): number {
+  const index = TAB_ORDER.indexOf(currentTab);
+  const nextIndex = dx < 0 ? index + 1 : index - 1;
+  const atBoundary = index === -1 || nextIndex < 0 || nextIndex >= TAB_ORDER.length;
+  return dx * (atBoundary ? DRAG_RUBBER_BAND : DRAG_DAMPING);
+}
+
+/** Opacity of the tab content while dragged by offsetPx. */
+export function computeDragOpacity(offsetPx: number): number {
+  return 1 - Math.min(Math.abs(offsetPx) / DRAG_FADE_DISTANCE_PX, DRAG_MAX_FADE);
+}
+
 const EDITABLE_SELECTOR = 'input, textarea, select, [contenteditable="true"]';
 
 /** True when a touch began in a form control or inside a horizontally scrollable ancestor. */
